@@ -36,7 +36,7 @@ const COVERAGE_MIN = 0.9;
 const EXTRA_MIN = { exercises: 80, passages: 12, writing: 6, speaking: 6 };
 const TEST_MIN = 20;
 
-const TR_HINT = /[çğıöşüÇĞİÖŞÜ]|\b(ve|bir|bu|için|ile|değil|cümle|fiil|olur|kullanılır|yani|çünkü|anlam)\b/;
+const TR_HINT = /[çğıöşüÇĞİÖŞÜ]|\b(ve|bir|bu|için|ile|değil|cümle|fiil|olur|yani|çünkü|anlam|metinde)\b|\w(yor|dır|dir|dur|ler|lar|mek|mak|nda|nde|maz|mez|da|de|ta|te|nir|rir|lir|lır)\b/;
 
 const lex = loadLexicon();
 
@@ -65,14 +65,17 @@ function isKnown(token: string, known: Set<string>): boolean {
 }
 
 function coverage(text: string, known: Set<string>): { ratio: number; unknown: string[]; total: number } {
-  // Proper nouns: capitalised tokens that are not sentence-initial.
-  const sentences = text.split(/(?<=[.!?])\s+/);
+  // Proper nouns: capitalised tokens that are not sentence-initial, or that never
+  // appear in lower case anywhere in the text and are not ordinary words.
+  const sentences = text.split(/(?<=[.!?:"])\s+/);
+  const lowerSeen = new Set(tokens(text).filter((t) => /^[a-z]/.test(t)).map((t) => t.toLowerCase()));
   let total = 0;
   const unknown: string[] = [];
   for (const s of sentences) {
     const toks = tokens(normalizeKeepCase(s));
     toks.forEach((t, i) => {
       if (i > 0 && /^[A-Z]/.test(t) && t !== 'I') return; // proper noun
+      if (i === 0 && /^[A-Z]/.test(t) && !lowerSeen.has(t.toLowerCase()) && !isKnown(t, known) && text.includes(` ${t}`)) return;
       if (/^[A-Z]{2,}$/.test(t)) return; // acronyms
       total++;
       if (!isKnown(t, known)) unknown.push(t.toLowerCase());
@@ -119,6 +122,7 @@ function exerciseText(e: Exercise): string {
 function questionKey(e: Exercise): string | null {
   switch (e.type) {
     case 'mcq':
+      return `mcq:${normalize(e.q)}|${e.options.map((o) => normalize(o)).sort().join('|')}`;
     case 'gap':
     case 'fix':
     case 'kwt':
@@ -319,8 +323,8 @@ function checkWeek(w: WeekContent, c: CurriculumWeek, taughtBefore: Map<string, 
     const cum = w.test.flatMap((s) => s.exercises).filter((e) => e.topic.startsWith('g') && !e.topic.startsWith(`g${String(w.week).padStart(2, '0')}`)).length;
     if (w.week > 1 && cum < 3) err(T, `only ${cum} cumulative grammar questions (≈20% expected)`);
     for (const s of w.test) {
-      for (const e of s.exercises) checkExercise(T, e, w.week);
       if (s.passage) checkPassage(T, { ...s.passage, questions: s.exercises }, band, known, { core: false });
+      else for (const e of s.exercises) checkExercise(T, e, w.week);
     }
   } else if (w.test.length) warn(T, 'level-exam week: weekly test is replaced by the level exam');
 
@@ -351,8 +355,8 @@ function checkExam(e: Exam, taught: Map<string, Word>) {
   if (!e.sections.length) err(X, 'no sections');
   if (e.passMark < 0 || e.passMark > 100) err(X, 'bad pass mark');
   for (const s of e.sections) {
-    for (const ex of s.exercises) checkExercise(X, ex, Math.max(e.week, e.kind === 'placement' ? 0 : e.week));
     if (s.passage && e.kind !== 'placement') checkPassage(X, { ...s.passage, questions: s.exercises }, band, known, { core: false });
+    else for (const ex of s.exercises) checkExercise(X, ex, e.week);
     if (s.writing) checkWriting(X, s.writing, band);
     if (s.speaking) checkSpeaking(X, s.speaking, band);
     if (!s.exercises.length && !s.writing && !s.speaking) err(X, `section ${s.skill} is empty`);

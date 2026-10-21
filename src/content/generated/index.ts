@@ -2,6 +2,7 @@
 import type { Exam, WeekContent } from '../types';
 
 export const weekLoaders: Record<number, () => WeekContent> = {
+  1: () => require('./weeks/w01.json'),
 };
 
 export const examLoaders: Record<string, () => Exam> = {
