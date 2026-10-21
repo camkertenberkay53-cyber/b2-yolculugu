@@ -22,6 +22,10 @@ export async function getSettings(): Promise<Settings> {
   return settingsCache;
 }
 
+export function resetSettingsCache() {
+  settingsCache = null;
+}
+
 export async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   const next = { ...(await getSettings()), ...patch };
   const db = await getDb();
