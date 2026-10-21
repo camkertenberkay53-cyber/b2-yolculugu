@@ -1,56 +1,31 @@
-# Welcome to your Expo app 👋
+# B2 Yolculuğu
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+İngilizce **A2 → B2** için 26 haftalık (≈6 ay), tamamen çevrimdışı çalışan mobil öğrenme
+programı. React Native + Expo (TypeScript), Android ve iOS.
 
-## Get started
+- Müfredat (tek referans): [`curriculum.md`](curriculum.md)
+- İçerik kaynakları ve yazım kuralları: [`content/README.md`](content/README.md)
+- Kalite kontrol raporu: [`content/qc-report.md`](content/qc-report.md)
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Geliştirme
 
 ```bash
-npm run reset-project
+npm ci
+npm run typecheck      # TypeScript
+npm test               # birim testleri (SM-2, kilitler, süre takibi …)
+npm run content:build  # content/*.md → src/content/generated/*.json
+npm run qc             # içerik kalite kontrolü
+npx expo run:android   # cihazda/emülatörde geliştirme derlemesi
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Derleme
 
-### Other setup steps
+- **Android:** her push'ta GitHub Actions (`.github/workflows/android.yml`) release APK
+  üretir ve "Artifacts" bölümüne yükler.
+- **iOS:** EAS Build (`eas.json`) — bkz. `docs/KURULUM.md`.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Kaynak atıfları
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign
+  Studies (`reference/`, kalite kontrolde bağımsız seviye doğrulaması için).
+- Octanove Vocabulary Profile C1/C2 (CC BY-SA 4.0).

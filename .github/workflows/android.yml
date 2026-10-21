@@ -1,0 +1,69 @@
+name: Android APK
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, testler, içerik kalite kontrolü
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: TypeScript
+        run: npm run typecheck
+      - name: Birim testleri
+        run: npm test -- --ci
+      - name: İçerik derlemesi güncel mi?
+        run: |
+          npm run content:build
+          git diff --exit-code -- src/content/generated || (echo "::error::src/content/generated güncel değil. 'npm run content:build' çalıştırın." && exit 1)
+      - name: İçerik kalite kontrolü
+        run: npm run qc
+
+  apk:
+    name: APK derle
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Native Android projesini oluştur (expo prebuild)
+        run: npx expo prebuild --platform android --no-install
+      - name: Release APK (runner'ın Android SDK'sı ile)
+        working-directory: android
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g"
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+      - name: APK adını belirle
+        id: name
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          echo "file=b2-yolculugu-v${VERSION}-${GITHUB_SHA::7}.apk" >> "$GITHUB_OUTPUT"
+          cp android/app/build/outputs/apk/release/app-release.apk "b2-yolculugu-v${VERSION}-${GITHUB_SHA::7}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.file }}
+          path: ${{ steps.name.outputs.file }}
+          retention-days: 30
