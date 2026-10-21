@@ -115,6 +115,7 @@ export default function PassageSession() {
             retryWrong={false}
             onFinish={(s) => void finish(s)}
             finishLabel="Bitir"
+            summary={false}
           />
         </View>
       )}

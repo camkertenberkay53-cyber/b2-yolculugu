@@ -8,7 +8,7 @@ import { Ring } from '@/components/Ring';
 import { Button, Card, Icon, IconButton, Loading, Pill, ProgressBar, Row, Screen, SectionTitle, Text, type IconName } from '@/components/ui';
 import { extrasToday, getSettings, secondsToday } from '@/db/repo';
 import { useQuery } from '@/db/store';
-import { formatTrDate } from '@/lib/dates';
+import { formatTrDate, trAcc } from '@/lib/dates';
 import type { DayRef } from '@/lib/program';
 import { getWeek, topicTitle, wordsOfDay, weekInfo } from '@/services/content';
 import { extraWeekOf, loadTodayPlan, nextExtraItem, type CoreBlock, type TodayPlan } from '@/services/progress';
@@ -317,7 +317,7 @@ export default function Today() {
             <Text v="small" muted>
               İstersen ek bloklarla devam et ya da bir sonraki günü şimdi aç (günde en fazla 1 gün ileri gidilebilir).
             </Text>
-            <Button title={plan.isTest ? 'Sınav gününü şimdi aç' : `Gün ${day.day}’i şimdi aç`} kind="secondary" icon="play-forward" onPress={() => setShowNext(true)} />
+            <Button title={plan.isTest ? 'Sınav gününü şimdi aç' : `Gün ${trAcc(day.day)} şimdi aç`} kind="secondary" icon="play-forward" onPress={() => setShowNext(true)} />
           </Card>
         </Animated.View>
       )}

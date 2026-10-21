@@ -2,5 +2,5 @@
 
 - Haftalar: 1
 - Kelime: 100
-- Sınav: —
+- Sınav: placement
 - Hata: 0, Uyarı: 0

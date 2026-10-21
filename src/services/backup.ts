@@ -3,7 +3,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
-import { BACKUP_TABLES, getDb, SCHEMA_VERSION } from '@/db/db';
+import { BACKUP_TABLES, getDb, inTransaction, SCHEMA_VERSION } from '@/db/db';
 import { invalidate } from '@/db/store';
 import { makeBackup, validateBackup, type BackupFile, type BackupSummary, type Row } from '@/lib/backup';
 import { today } from '@/lib/dates';
@@ -51,7 +51,7 @@ export async function pickBackup(): Promise<PickedBackup | null> {
 /** Replaces all local progress with the backup's contents (single transaction). */
 export async function restoreBackup(b: BackupFile): Promise<void> {
   const db = await getDb();
-  await db.withExclusiveTransactionAsync(async (tx) => {
+  await inTransaction(db, async (tx) => {
     for (const t of BACKUP_TABLES) {
       await tx.runAsync(`DELETE FROM ${t}`);
       const rows = b.tables[t] ?? [];
@@ -72,7 +72,7 @@ export async function restoreBackup(b: BackupFile): Promise<void> {
 /** Deletes all progress (Ayarlar → Sıfırla). */
 export async function wipeAll(): Promise<void> {
   const db = await getDb();
-  await db.withExclusiveTransactionAsync(async (tx) => {
+  await inTransaction(db, async (tx) => {
     for (const t of BACKUP_TABLES) await tx.runAsync(`DELETE FROM ${t}`);
   });
   resetSettingsCache();

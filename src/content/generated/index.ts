@@ -6,4 +6,5 @@ export const weekLoaders: Record<number, () => WeekContent> = {
 };
 
 export const examLoaders: Record<string, () => Exam> = {
+  'placement': () => require('./exams/placement.json'),
 };

@@ -28,3 +28,9 @@ describe('text', () => {
     expect(wordCount("Hi Tom, I'm at home now.")).toBe(6);
   });
 });
+
+import { trAcc } from '../dates';
+test('Turkish accusative suffix for numbers', () => {
+  expect([1, 2, 3, 4, 5, 6, 7].map(trAcc)).toEqual(["1'i", "2'yi", "3'ü", "4'ü", "5'i", "6'yı", "7'yi"]);
+  expect(trAcc(10)).toBe("10'u");
+});

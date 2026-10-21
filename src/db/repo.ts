@@ -6,7 +6,7 @@ import type { SrsCard } from '@/lib/sm2';
 import type { DailyTime } from '@/lib/time';
 import type { TopicStat } from '@/lib/weak';
 
-import { getDb } from './db';
+import { getDb, inTransaction } from './db';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
 import { invalidate } from './store';
 
@@ -171,7 +171,7 @@ export async function getHistory(): Promise<ProgramHistory> {
 
 export async function setRemedialPlan(band: LevelBand, topics: string[]) {
   const db = await getDb();
-  await db.withExclusiveTransactionAsync(async (tx) => {
+  await inTransaction(db, async (tx) => {
     await tx.runAsync('DELETE FROM remedial WHERE band = ?', band);
     for (const t of topics) await tx.runAsync('INSERT INTO remedial (band, topic, done) VALUES (?, ?, 0)', band, t);
   });

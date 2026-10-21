@@ -41,11 +41,15 @@ export function writingScore(checked: number, total: number, words: number, minW
 export function placementSummary(skills: Partial<Record<Skill, number>>, topicAcc: Record<string, [number, number]>, total: number) {
   const level = total >= 80 ? 'A2+ (B1’e yakın)' : total >= 60 ? 'A2' : total >= 40 ? 'A2 başlangıç' : 'A1–A2';
   const weak: Record<string, number> = {};
-  for (const [topic, [ok, n]] of Object.entries(topicAcc)) {
-    if (!n) continue;
-    const acc = ok / n;
-    if (acc < 0.67) weak[topic] = Math.round((1 - acc) * 100) / 100;
-  }
+  // Grammar topics only (vocab/reading/listening are summarised per skill below), the
+  // six weakest at most so the early-weeks support stays focused.
+  Object.entries(topicAcc)
+    .filter(([topic, [, n]]) => topic.startsWith('g') && n > 0)
+    .map(([topic, [ok, n]]) => ({ topic, acc: ok / n }))
+    .filter((x) => x.acc < 0.67)
+    .sort((a, b) => a.acc - b.acc || a.topic.localeCompare(b.topic))
+    .slice(0, 6)
+    .forEach((x) => (weak[x.topic] = Math.round((1 - x.acc) * 100) / 100));
   for (const [skill, pct] of Object.entries(skills)) {
     if (pct !== undefined && pct < 60) weak[`skill:${skill}`] = Math.round((1 - pct / 100) * 100) / 100;
   }

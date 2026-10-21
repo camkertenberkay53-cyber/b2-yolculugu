@@ -95,7 +95,8 @@ export default function GrammarSession() {
       await logExtra('weak', Number(plan?.topic?.slice(1, 3) ?? 0), plan?.topic);
       if (plan?.topic && s.total && s.correct / s.total >= 0.6) await markRemedialDone(plan.topic);
     }
-    setStage('done');
+    // The runner already showed the score; go straight back to the plan.
+    router.back();
   };
 
   if (!plan)

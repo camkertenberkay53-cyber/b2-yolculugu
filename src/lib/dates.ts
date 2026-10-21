@@ -53,3 +53,14 @@ export function formatTrShort(s: DateStr): string {
 export function trDayName(s: DateStr): string {
   return TR_DAYS[parseDate(s).getDay()];
 }
+
+/** Turkish accusative suffix for a number written in digits: 1'i, 2'yi, 3'ü, 6'yı … */
+export function trAcc(n: number): string {
+  const last = n % 10;
+  const tens = n % 100;
+  if (last === 0) {
+    if (tens === 0) return `${n}'ü`; // 100'ü
+    return `${n}'${{ 10: 'u', 20: 'yi', 30: 'u', 40: 'ı', 50: 'yi', 60: 'ı', 70: 'i', 80: 'i', 90: 'ı' }[tens]}`;
+  }
+  return `${n}'${{ 1: 'i', 2: 'yi', 3: 'ü', 4: 'ü', 5: 'i', 6: 'yı', 7: 'yi', 8: 'i', 9: 'u' }[last]}`;
+}
