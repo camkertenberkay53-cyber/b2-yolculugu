@@ -8,7 +8,7 @@ import { WeeklyChart, type WeekBar } from '@/components/WeeklyChart';
 import { Button, Card, Icon, ListItem, Loading, ProgressBar, Row, Screen, SectionTitle, Text } from '@/components/ui';
 import { dailyTimes, examResults, getHistory, getSettings, speakingHistory, topicStats, writings } from '@/db/repo';
 import { useQuery } from '@/db/store';
-import { addDays, formatTrDate, formatTrShort, today, weekStart } from '@/lib/dates';
+import { addDays, diffDays, formatTrDate, formatTrShort, today, weekStart } from '@/lib/dates';
 import { scheduleDelta, TOTAL_DAYS } from '@/lib/program';
 import { estimate, TARGET_HOURS, totalHours } from '@/lib/time';
 import { accuracyBySkill, weakestTopics } from '@/lib/weak';
@@ -35,6 +35,7 @@ export default function ProgressTab() {
   const hours = totalHours(data.days);
   const est = estimate({ today: t, startDate: start, completionDates: data.h.completions.map((x) => x.date), days: data.days });
   const delta = scheduleDelta(data.h, start, t);
+  const goalWeeks = Math.ceil(Math.max(26, TARGET_HOURS / ((data.s.dailyGoalMin * 7) / 60)));
 
   // last 8 calendar weeks
   const thisWeek = weekStart(t);
@@ -107,7 +108,17 @@ export default function ProgressTab() {
           <Icon name="flag" color={c.primary} />
           <Text v="h3">B2 tahmini</Text>
         </Row>
-        {est.weeks !== null && est.eta ? (
+        {diffDays(start, t) < 6 ? (
+          <>
+            <Text v="h2">Hedefinle ≈ {goalWeeks} hafta</Text>
+            <Text v="small" muted>
+              Günlük {data.s.dailyGoalMin} dk hedefle haftada ≈{((data.s.dailyGoalMin * 7) / 60).toFixed(1)} saat çalışırsın. Programın 26 haftası ve 350 saatlik hedef birlikte düşünüldüğünde ≈{goalWeeks} hafta.
+            </Text>
+            <Text v="caption" muted>
+              Bir hafta çalıştıktan sonra burada gerçek tempona göre tahmin görünecek.
+            </Text>
+          </>
+        ) : est.weeks !== null && est.eta ? (
           <>
             <Text v="h2">Bu tempoyla B2’ye ≈ {Math.ceil(est.weeks)} hafta</Text>
             <Text v="small" muted>

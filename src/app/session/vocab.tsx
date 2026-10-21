@@ -217,6 +217,7 @@ export default function VocabSession() {
   const [newWords, setNewWords] = useState<Word[]>([]);
   const [reviews, setReviews] = useState<{ card: SrsCard; word: Word }[]>([]);
   const [summary, setSummary] = useState({ learned: 0, reviewed: 0 });
+  const [freePractice, setFreePractice] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -236,9 +237,13 @@ export default function VocabSession() {
         setPhase(fresh.length ? 'new' : 'review');
       } else if (mode === 'review') {
         const plan = planReviews(cards, t, await reviewsDoneToday());
-        let list = [...plan.core, ...plan.overflow].slice(0, EXTRA_REVIEW_CAP);
-        if (!list.length) list = weakestCards(cards, 30);
-        setReviews(toItems(list));
+        const list = [...plan.core, ...plan.overflow].slice(0, EXTRA_REVIEW_CAP);
+        if (list.length) setReviews(toItems(list));
+        else {
+          // Nothing is due: practise the weakest cards without touching their schedule.
+          setFreePractice(true);
+          setReviews(toItems(weakestCards(cards, 30)));
+        }
         setPhase('review');
       } else {
         const ids = (params.ids ?? '').split(',').filter(Boolean);
@@ -282,6 +287,15 @@ export default function VocabSession() {
       {phase === 'new' && <NewWords words={newWords} onActivity={timer.tick} onFinish={(m) => void saveNew(m)} />}
       {phase === 'review' && (
         <View style={{ flex: 1 }}>
+          {freePractice && (
+            <View style={{ paddingHorizontal: space.lg, paddingTop: space.md }}>
+              <View style={{ backgroundColor: c.surface, borderRadius: radius.md, padding: space.md }}>
+                <Text v="small" muted>
+                  Şu an vadesi gelen kart yok. En zayıf kelimelerini pratik ediyorsun; tekrar takvimleri değişmez.
+                </Text>
+              </View>
+            </View>
+          )}
           {mode === 'core' && reviews.length > 0 && (
             <View style={{ paddingHorizontal: space.lg, paddingTop: space.md }}>
               <View style={{ backgroundColor: c.primarySoft, borderRadius: radius.md, padding: space.md }}>
@@ -291,7 +305,7 @@ export default function VocabSession() {
               </View>
             </View>
           )}
-          <ReviewDeck items={reviews} practice={mode === 'practice'} onActivity={timer.tick} onFinish={(s) => void finish(s.reviewed)} />
+          <ReviewDeck items={reviews} practice={mode === 'practice' || freePractice} onActivity={timer.tick} onFinish={(s) => void finish(s.reviewed)} />
         </View>
       )}
       {phase === 'done' && (
