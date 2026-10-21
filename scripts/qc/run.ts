@@ -36,7 +36,7 @@ const COVERAGE_MIN = 0.9;
 const EXTRA_MIN = { exercises: 80, passages: 12, writing: 6, speaking: 6 };
 const TEST_MIN = 20;
 
-const TR_HINT = /[çğıöşüÇĞİÖŞÜ]|\b(ve|bir|bu|için|ile|değil|cümle|fiil|olur|yani|çünkü|anlam|metinde)\b|\w(yor|dır|dir|dur|ler|lar|mek|mak|nda|nde|maz|mez|da|de|ta|te|nir|rir|lir|lır)\b/;
+const TR_HINT = /[çğıöşüÇĞİÖŞÜ]|\b(ve|bir|bu|için|ile|değil|cümle|fiil|olur|yani|çünkü|anlam|metinde)\b|\w(yor|dır|dir|dur|ler|lar|mek|mak|nda|nde|maz|mez|da|de|ta|te|nir|rir|lir|lır|dı|di|du|dü|dık|dik|duk|dük)\b/;
 
 const lex = loadLexicon();
 

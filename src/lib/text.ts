@@ -109,12 +109,14 @@ export function lemmaCandidates(token: string): string[] {
     add(w.slice(0, -2));
     add(w.slice(0, -1));
     add(undouble(w.slice(0, -2)));
+    if (w.endsWith('lled')) add(w.slice(0, -3)); // travelled → travel
   }
   if (w.endsWith('ing')) {
     const b = w.slice(0, -3);
     add(b);
     add(b + 'e');
     add(undouble(b));
+    if (b.endsWith('ll')) add(b.slice(0, -1)); // travelling → travel
     if (b.endsWith('y')) add(b.slice(0, -1) + 'ie');
   }
   if (w.endsWith('er')) {
