@@ -518,3 +518,9 @@ export async function counts(): Promise<{ words: number; writings: number; tests
     notes: await one('SELECT COUNT(*) AS n FROM notes'),
   };
 }
+
+/** Active seconds recorded for a program week. */
+export async function secondsForWeek(week: number): Promise<number> {
+  const db = await getDb();
+  return (await db.getFirstAsync<{ s: number | null }>('SELECT SUM(seconds) AS s FROM sessions WHERE week = ?', week))?.s ?? 0;
+}

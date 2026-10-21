@@ -94,14 +94,14 @@ ${text}
 }
 
 /** Cheap key check used by Ayarlar → "Anahtarı test et". */
-export async function testApiKey(key: string): Promise<{ ok: boolean; message: string }> {
+export async function testApiKey(key: string): Promise<{ ok: boolean; message: string; offline?: boolean }> {
   const client = new Anthropic({ apiKey: key.trim(), maxRetries: 0, timeout: 30_000 });
   try {
     await client.models.retrieve(MODEL);
     return { ok: true, message: 'Anahtar çalışıyor ✅' };
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) return { ok: false, message: 'Anahtar geçersiz.' };
-    if (e instanceof Anthropic.APIConnectionError) return { ok: false, message: 'İnternet bağlantısı yok.' };
+    if (e instanceof Anthropic.APIConnectionError) return { ok: false, offline: true, message: 'İnternet bağlantısı yok.' };
     if (e instanceof Anthropic.APIError) return { ok: false, message: `Hata (${e.status ?? '?'}).` };
     return { ok: false, message: 'Beklenmeyen hata.' };
   }

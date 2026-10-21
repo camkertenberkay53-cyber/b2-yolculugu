@@ -158,3 +158,30 @@ export const POS_TR: Record<string, string> = {
   phr: 'kalıp ifade',
   pv: 'phrasal verb',
 };
+
+/** The 7th-day weekly test of a week, as an Exam. */
+export function weeklyExam(week: number): Exam | null {
+  const w = getWeek(week);
+  if (!w || !w.test.length) return null;
+  return {
+    id: `week-${String(week).padStart(2, '0')}`,
+    title: `Hafta ${week} Testi`,
+    kind: 'weekly',
+    week,
+    minutes: 20,
+    passMark: 0,
+    intro: `Bu test ${w.grammarTitle} konusunu, haftanın kelimelerini ve önceki haftaların konularını (%20) ölçer. Her sorudan sonra doğru cevabı ve açıklamasını göreceksin.`,
+    sections: w.test,
+  };
+}
+
+export function examById(id: string): Exam | null {
+  if (id.startsWith('week-')) return weeklyExam(Number(id.slice(5)));
+  return getExam(id);
+}
+
+/** Weeks whose content the learner has reached (current week and earlier). */
+export function unlockedWeeks(currentWeek: number | null): number[] {
+  const max = currentWeek ?? 26;
+  return availableWeeks().filter((w) => w <= max);
+}

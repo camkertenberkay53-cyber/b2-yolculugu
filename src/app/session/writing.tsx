@@ -5,9 +5,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
+import { AiFeedbackView } from '@/components/AiFeedbackView';
 import { SessionShell } from '@/components/SessionShell';
 import { Button, Card, Chip, Field, Icon, Pill, Row, Text } from '@/components/ui';
-import { logExtra, saveWriting, updateWritingAi } from '@/db/repo';
+import { logExtra, markSeen, saveWriting, updateWritingAi } from '@/db/repo';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { wordCount } from '@/lib/text';
 import { analyzeWriting } from '@/lib/writingCheck';
@@ -29,25 +30,6 @@ const KIND_TR: Record<string, string> = {
   letter: 'Mektup',
   blog: 'Blog yazısı',
 };
-
-export function AiFeedbackView({ text }: { text: string }) {
-  const { c } = useTheme();
-  return (
-    <View style={{ gap: 6 }}>
-      {text.split('\n').map((l, i) =>
-        l.startsWith('## ') ? (
-          <Text key={i} v="h3" style={{ marginTop: space.sm }}>
-            {l.slice(3)}
-          </Text>
-        ) : l.trim() ? (
-          <Text key={i} v="small" color={l.includes('❌') ? c.text : undefined}>
-            {l.replace(/\*\*/g, '')}
-          </Text>
-        ) : null,
-      )}
-    </View>
-  );
-}
 
 export default function WritingSession() {
   const { c } = useTheme();
@@ -91,6 +73,7 @@ export default function WritingSession() {
     await timer.finish();
     if (mode === 'core') await finishBlock({ week, day }, 'output');
     if (mode === 'extra') await logExtra('writing', week, task.id);
+    await markSeen(task.id);
     setStage('done');
     setShowModel(true);
   };

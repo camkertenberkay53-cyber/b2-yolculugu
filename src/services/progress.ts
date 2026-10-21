@@ -15,6 +15,7 @@ import {
   getRemedialPlan,
   getSettings,
   reviewsDoneToday,
+  seenItems,
   speakingCount,
 } from '@/db/repo';
 import { newlyEarned, type BadgeDef } from '@/lib/badges';
@@ -34,8 +35,9 @@ import { planReviews } from '@/lib/reviews';
 import { computeStreak, type StreakInfo } from '@/lib/streak';
 import { totalHours } from '@/lib/time';
 
-import { getWeek, hasWeek } from './content';
+import { getWeek, hasWeek, passagesOfWeek, speakingTasksOfWeek, writingTasksOfWeek } from './content';
 import { rescheduleNotifications } from './notifications';
+import { showToast } from './toast';
 
 export type CoreBlock = 'vocab' | 'grammar' | 'passage' | 'output';
 export const CORE_BLOCKS: CoreBlock[] = ['vocab', 'grammar', 'passage', 'output'];
@@ -137,6 +139,7 @@ export async function checkBadges(): Promise<BadgeDef[]> {
     have.keys(),
   );
   await awardBadges(earned.map((b) => b.id));
+  for (const b of earned) showToast(`Yeni rozet: ${b.title}`, b.desc, b.icon);
   return earned;
 }
 
@@ -158,3 +161,37 @@ export const SKILL_TR: Record<Skill, string> = {
   writing: 'Yazma',
   speaking: 'Konuşma',
 };
+
+export type ExtraKind = 'review' | 'passage' | 'speaking' | 'writing' | 'weak';
+
+/** Week whose content the extra blocks use: the last studied week (or the current one). */
+export function extraWeekOf(plan: Pick<TodayPlan, 'history' | 'day'>): number {
+  const last = plan.history.completions[plan.history.completions.length - 1];
+  return Math.max(1, last?.week ?? plan.day?.week ?? 1);
+}
+
+/**
+ * Next unused extra item of a kind (rotates through the week's pool; when the week's pool
+ * is exhausted it falls back to the least recently seen item of earlier weeks).
+ */
+export async function nextExtraItem(kind: 'passage' | 'speaking' | 'writing', week: number): Promise<{ id: string; week: number } | null> {
+  const seen = await seenItems();
+  for (let w = week; w >= 1; w--) {
+    const ids =
+      kind === 'passage'
+        ? passagesOfWeek(w).filter((p) => !p.core).map((p) => p.passage.id)
+        : kind === 'speaking'
+          ? speakingTasksOfWeek(w).filter((t) => !t.core).map((t) => t.task.id)
+          : writingTasksOfWeek(w).filter((t) => !t.core).map((t) => t.task.id);
+    const fresh = ids.find((id) => !seen.has(id));
+    if (fresh) return { id: fresh, week: w };
+  }
+  // everything seen: start again from the current week
+  const again =
+    kind === 'passage'
+      ? passagesOfWeek(week).find((p) => !p.core)?.passage.id
+      : kind === 'speaking'
+        ? speakingTasksOfWeek(week).find((t) => !t.core)?.task.id
+        : writingTasksOfWeek(week).find((t) => !t.core)?.task.id;
+  return again ? { id: again, week } : null;
+}
