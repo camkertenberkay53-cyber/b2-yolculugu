@@ -26,7 +26,10 @@ bu tonda ve bu yapıda olmalı.
    edilebilir alternatifleri `;` ile ekle: contractions, iki doğru sıra…).
 6. **Seviye:** Örnek ve metinlerdeki kelimeler haftanın bandına uygun; QC okuma/dinleme
    metinlerinde bilinen kelime oranını (%90) ölçer.
-7. **Ayraç tuzağı:** mcq/vic/heading seçeneklerinde " / " ayraçtır; seçenek metninde
+7. **Açıklamalar öğretici olmalı:** Her alıştırma açıklaması *neden* doğru olduğunu tam bir Türkçe
+   cümleyle anlatır. QC uyarısını susturmak için anlamsız dolgu cümleler ("Bu yüzden doğru cevap bu.")
+   ya da "Yasak → must not." gibi kısaltmalar yazma.
+8. **Ayraç tuzağı:** mcq/vic/heading seçeneklerinde " / " ayraçtır; seçenek metninde
    " / " kullanma. Alanlarda "|" kullanma.
 
 ## 2. Bir günün parçaları (sırayla)
