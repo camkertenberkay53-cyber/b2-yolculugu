@@ -26,10 +26,18 @@ export interface Word {
   tr: string;
   pos: Pos;
   level: Cefr;
+  /** American English IPA, e.g. /ˈbækˌɡraʊnd/. */
+  ipa: string;
   ex: string;
   exTr: string;
   family: string[];
   coll: string[];
+  /** Turkish usage note: how and where the word is used. */
+  note: string;
+  /** Commonly confused words (Turkish explanation), if any. */
+  confuse?: string;
+  /** Turkish pronunciation tip. */
+  say: string;
   week: number;
   day: number;
 }
@@ -42,6 +50,8 @@ interface ExerciseBase {
   /** Turkish explanation shown after answering. */
   exp: string;
   topic: TopicId;
+  /** Lesson section to go back to after a wrong answer ("Konuya dön"). */
+  ref?: string;
 }
 
 export interface McqExercise extends ExerciseBase {
@@ -105,12 +115,62 @@ export type Exercise =
   | VocabInContextExercise
   | DictationExercise;
 
+export type LessonKind = 'grammar' | 'strategy' | 'writing' | 'speaking';
+
+export type SectionKind =
+  // grammar lessons (all ten are required)
+  | 'intro'
+  | 'use'
+  | 'form'
+  | 'turkish'
+  | 'mistakes'
+  | 'tips'
+  | 'examples'
+  | 'check'
+  | 'summary'
+  | 'contrast'
+  // skill lessons
+  | 'strategy'
+  | 'structure'
+  | 'phrases'
+  | 'linkers'
+  | 'analysis'
+  | 'sound'
+  | 'drill'
+  | 'note';
+
+export interface LessonSection {
+  /** Unique within the lesson; exercises point here with `ref`. */
+  id: string;
+  kind: SectionKind;
+  title: string;
+  /** Turkish teaching text in lesson markdown (see RichText). */
+  body: string;
+  /** Mini "anladın mı?" questions (check sections only). */
+  checks: Exercise[];
+}
+
+export interface Lesson {
+  /** Grammar: the topic id (g01.1); skill lessons: w01d1s / w01d1w / w01d2k. */
+  id: string;
+  kind: LessonKind;
+  title: string;
+  week: number;
+  day: number;
+  sections: LessonSection[];
+}
+
 export interface GrammarPart {
   id: TopicId;
   part: number;
   title: string;
-  /** Turkish explanation, light markdown (**bold**, bullet lines, `> EN example`). */
-  body: string;
+  lesson: Lesson;
+}
+
+/** Day vocabulary first met in context: a short dialogue or text, line by line. */
+export interface VocabContext {
+  title: string;
+  lines: { speaker?: string; en: string; tr: string }[];
 }
 
 export interface Passage {
@@ -160,9 +220,14 @@ export interface SpeakingTask {
 export interface DayContent {
   day: number;
   wordIds: string[];
+  context: VocabContext;
   grammar: { part: GrammarPart; exercises: Exercise[] };
+  /** Reading / listening strategy mini-lesson shown before the passage. */
+  strategy: Lesson;
   passage: Passage;
-  output: { type: 'writing'; task: WritingTask } | { type: 'speaking'; task: SpeakingTask };
+  output:
+    | { type: 'writing'; task: WritingTask; lesson: Lesson }
+    | { type: 'speaking'; task: SpeakingTask; lesson: Lesson };
 }
 
 export interface WeekContent {

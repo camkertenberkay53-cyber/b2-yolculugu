@@ -2,7 +2,7 @@
 import curriculumJson from '@/content/generated/curriculum.json';
 import { examLoaders, weekLoaders } from '@/content/generated/index';
 import wordsJson from '@/content/generated/words.json';
-import type { CurriculumWeek, Exam, Exercise, GrammarPart, Passage, SpeakingTask, WeekContent, Word, WritingTask } from '@/content/types';
+import type { CurriculumWeek, Exam, Exercise, GrammarPart, Lesson, Passage, SpeakingTask, WeekContent, Word, WritingTask } from '@/content/types';
 
 export const curriculum = curriculumJson as CurriculumWeek[];
 export const allWords = wordsJson as Word[];
@@ -184,4 +184,48 @@ export function examById(id: string): Exam | null {
 export function unlockedWeeks(currentWeek: number | null): number[] {
   const max = currentWeek ?? 26;
   return availableWeeks().filter((w) => w <= max);
+}
+
+// ---------- lessons (Ders Kitabı) ----------
+
+export interface LessonRef {
+  lesson: Lesson;
+  week: number;
+  day: number;
+  /** Book group label. */
+  group: 'Gramer' | 'Okuma/Dinleme stratejisi' | 'Yazma dersi' | 'Konuşma & telaffuz';
+}
+
+export function lessonsOfWeek(week: number): LessonRef[] {
+  const w = getWeek(week);
+  if (!w) return [];
+  return w.days.flatMap((d): LessonRef[] => [
+    { lesson: d.grammar.part.lesson, week, day: d.day, group: 'Gramer' },
+    { lesson: d.strategy, week, day: d.day, group: 'Okuma/Dinleme stratejisi' },
+    { lesson: d.output.lesson, week, day: d.day, group: d.output.type === 'writing' ? 'Yazma dersi' : 'Konuşma & telaffuz' },
+  ]);
+}
+
+/** Lesson by id: grammar topic (g01.1) or skill lesson (w01d1s / w01d1w / w01d2k). */
+export function lessonById(id: string): LessonRef | null {
+  const m = /^(?:g(\d\d)\.\d|w(\d\d)d\d[swk])$/.exec(id);
+  if (!m) return null;
+  const week = Number(m[1] ?? m[2]);
+  return lessonsOfWeek(week).find((l) => l.lesson.id === id) ?? null;
+}
+
+/** "Konuya dön" target for an exercise: its topic's lesson + section. */
+export function lessonLinkFor(e: Exercise): { lessonId: string; section: string; title: string } | null {
+  const ref = lessonById(e.topic);
+  if (!ref) return null;
+  const sec = ref.lesson.sections.find((s) => s.id === e.ref) ?? null;
+  return { lessonId: ref.lesson.id, section: sec?.id ?? ref.lesson.sections[0].id, title: sec ? sec.title : ref.lesson.title };
+}
+
+/** Plain text of a lesson (search + notes). */
+export function lessonText(l: Lesson): string {
+  return l.sections
+    .map((s) => [s.title, s.body, ...s.checks.map((c) => ('q' in c ? c.q : ''))].join('\n'))
+    .join('\n')
+    .replace(/\*\*|==|\*/g, '');
 }

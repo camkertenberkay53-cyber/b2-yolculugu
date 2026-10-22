@@ -6,6 +6,7 @@ import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { FeedbackPanel, GapSentence } from '@/components/exercises/ExerciseView';
+import { ContextView } from '@/components/ContextView';
 import { ReviewDeck } from '@/components/ReviewDeck';
 import { SessionShell } from '@/components/SessionShell';
 import { SpeakButton, SpeakPair } from '@/components/SpeakButton';
@@ -22,7 +23,7 @@ import { newCard, review, type Grade, type SrsCard } from '@/lib/sm2';
 import { typedVerdict } from '@/lib/text';
 import { buildVocabSteps, type VocabStep } from '@/lib/vocabSession';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
-import { allWords, word as wordById, wordsOfDay, wordsUpTo } from '@/services/content';
+import { allWords, getWeek, word as wordById, wordsOfDay, wordsUpTo } from '@/services/content';
 import { feedbackHaptic } from '@/services/haptics';
 import { finishBlock } from '@/services/progress';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -204,7 +205,7 @@ function NewWords({ words, onFinish, onActivity }: { words: Word[]; onFinish: (m
   );
 }
 
-type Phase = 'loading' | 'new' | 'review' | 'done';
+type Phase = 'loading' | 'context' | 'new' | 'review' | 'done';
 
 export default function VocabSession() {
   const { c } = useTheme();
@@ -234,7 +235,7 @@ export default function VocabSession() {
         setNewWords(fresh);
         const plan = planReviews(cards.filter((x) => !words.some((w) => w.id === x.wordId)), t, await reviewsDoneToday());
         setReviews(toItems(plan.core.slice(0, CORE_REVIEW_CAP)));
-        setPhase(fresh.length ? 'new' : 'review');
+        setPhase(fresh.length ? 'context' : 'review');
       } else if (mode === 'review') {
         const plan = planReviews(cards, t, await reviewsDoneToday());
         const list = [...plan.core, ...plan.overflow].slice(0, EXTRA_REVIEW_CAP);
@@ -284,6 +285,9 @@ export default function VocabSession() {
   return (
     <SessionShell title={title} subtitle={subtitle} onActivity={timer.tick} confirmClose={phase !== 'done'}>
       {phase === 'loading' && <Loading />}
+      {phase === 'context' && getWeek(week)?.days[day - 1]?.context && (
+        <ContextView context={getWeek(week)!.days[day - 1].context} words={newWords} onNext={() => { timer.tick(); setPhase('new'); }} />
+      )}
       {phase === 'new' && <NewWords words={newWords} onActivity={timer.tick} onFinish={(m) => void saveNew(m)} />}
       {phase === 'review' && (
         <View style={{ flex: 1 }}>

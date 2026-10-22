@@ -8,7 +8,7 @@ import { Chip, EmptyState, Field, Icon, IconButton, Loading, Row, Text } from '@
 import { notes as loadNotes } from '@/db/repo';
 import { useQuery } from '@/db/store';
 import { formatTrShort } from '@/lib/dates';
-import { topicTitle, word } from '@/services/content';
+import { lessonById, topicTitle, word } from '@/services/content';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 
@@ -74,7 +74,7 @@ export default function NotesTab() {
                   <Row gap={4}>
                     <Icon name="link" size={14} color={c.primary} />
                     <Text v="caption" color={c.primary}>
-                      {n.linkKind === 'word' ? (word(n.linkId)?.en ?? n.linkId) : topicTitle(n.linkId)}
+                      {n.linkKind === 'word' ? (word(n.linkId)?.en ?? n.linkId) : n.linkKind === 'lesson' ? (lessonById(n.linkId)?.lesson.title ?? n.linkId) : topicTitle(n.linkId)}
                     </Text>
                   </Row>
                 ) : null}

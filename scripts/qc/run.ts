@@ -3,7 +3,9 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Band, CurriculumWeek, Exam, Exercise, Passage, SpeakingTask, WeekContent, Word, WritingTask } from '../../src/content/types';
+import type { Band, CurriculumWeek, Exam, Exercise, Lesson, Passage, SectionKind, SpeakingTask, VocabContext, WeekContent, Word, WritingTask } from '../../src/content/types';
+import { lessonStats, sectionStats } from '../../src/lib/lessonStats';
+import { usEnglishIssues, usIpaIssues } from '../../src/lib/usEnglish';
 import { lemmaCandidates, normalize, tokens, wordCount } from '../../src/lib/text';
 import { compile } from '../content/build';
 import { loadCurriculum, ROOT } from '../content/curriculum';
@@ -36,7 +38,7 @@ const COVERAGE_MIN = 0.9;
 const EXTRA_MIN = { exercises: 80, passages: 12, writing: 6, speaking: 6 };
 const TEST_MIN = 20;
 
-const TR_HINT = /[çğıöşüÇĞİÖŞÜ]|\b(ve|bir|bu|için|ile|değil|cümle|fiil|olur|yani|çünkü|anlam|metinde)\b|\w(yor|dır|dir|dur|ler|lar|mek|mak|nda|nde|maz|mez|da|de|ta|te|nir|rir|lir|lır|dı|di|du|dü|dık|dik|duk|dük)\b/;
+const TR_HINT = /[çğıöşüÇĞİÖŞÜ]|\b(ve|bir|bu|için|ile|değil|cümle|fiil|olur|yani|çünkü|anlam|metinde|mi|mı|mu|mü|ya|ne|var|yok|ama|evet|hayır)\b|\w(sin|sın|sun|sün|siniz|sınız)\b|\w(yor|dır|dir|dur|ler|lar|mek|mak|nda|nde|maz|mez|da|de|ta|te|nir|rir|lir|lır|dı|di|du|dü|dık|dik|duk|dük)\b/;
 
 const lex = loadLexicon();
 
@@ -214,6 +216,136 @@ function checkSpeaking(where: string, s: SpeakingTask, band: Band) {
   if (!TR_HINT.test(s.tr)) warn(where, `${s.id}: tr: should be Turkish`);
 }
 
+// ---------- lessons ----------
+
+const GRAMMAR_SECTIONS: SectionKind[] = ['intro', 'use', 'form', 'turkish', 'mistakes', 'tips', 'examples', 'check', 'summary', 'contrast'];
+const MIN_LESSON_MINUTES = 10;
+
+function lessonPlain(l: Lesson): string {
+  return l.sections.map((s) => `${s.title}\n${s.body}`).join('\n');
+}
+
+function checkChecks(where: string, l: Lesson) {
+  for (const s of l.sections.filter((x) => x.kind === 'check')) {
+    if (s.checks.length < 2 || s.checks.length > 4) err(where, `${l.id} @${s.id}: mini check needs 2–3 questions (has ${s.checks.length})`);
+    for (const e of s.checks) checkExercise(where, e, l.week);
+  }
+}
+
+function checkGrammarLesson(where: string, l: Lesson) {
+  const W = `${where} ${l.id}`;
+  const kinds = new Set(l.sections.map((s) => s.kind));
+  for (const k of GRAMMAR_SECTIONS) if (!kinds.has(k)) err(W, `missing section @${k}`);
+  if (l.sections[0]?.kind !== 'intro') err(W, 'lesson must start with @intro');
+  const st = lessonStats(l);
+  if (st.checkSections < 2) err(W, `${st.checkSections} mini check box(es) (min 2, placed between sections)`);
+  const last = l.sections[l.sections.length - 1];
+  if (last?.kind === 'check') warn(W, 'lesson ends with a mini check; end with @summary/@contrast');
+  const by = (k: SectionKind) => l.sections.filter((s) => s.kind === k).map(sectionStats);
+  const sum = (xs: ReturnType<typeof sectionStats>[], f: (x: ReturnType<typeof sectionStats>) => number) => xs.reduce((a, x) => a + f(x), 0);
+  const use = by('use');
+  const useHeads = use.flatMap((x) => x.examplesPerHeading);
+  if (useHeads.length < 2) err(W, `@use: ${useHeads.length} usage headings (each use needs its own "## " heading)`);
+  useHeads.forEach((n, i) => n < 2 && err(W, `@use heading ${i + 1}: ${n} example(s) (min 2)`));
+  if (sum(by('form'), (x) => x.tableRows) < 4) err(W, '@form: needs structure tables (min 4 table rows)');
+  const tr = by('turkish');
+  if (sum(tr, (x) => x.examples + x.right + x.wrong) < 3) err(W, '@turkish: needs ≥3 examples or ✗/✓ comparisons');
+  const mis = by('mistakes');
+  const wrong = sum(mis, (x) => x.wrong);
+  const right = sum(mis, (x) => x.right);
+  if (wrong < 5) err(W, `@mistakes: ${wrong} ✗ lines (min 5)`);
+  if (right < wrong) err(W, `@mistakes: every ✗ needs a ✓ (${wrong} ✗, ${right} ✓)`);
+  const tips = by('tips');
+  if (sum(tips, (x) => x.bullets + x.chips + x.tableRows) < 4) err(W, '@tips: needs signal words / exceptions (min 4 items, list/chips/table)');
+  const ex = sum(by('examples'), (x) => x.examples);
+  if (ex < 12) err(W, `@examples: ${ex} example sentences (min 12)`);
+  if (sum(by('contrast'), (x) => x.examples + x.tableRows + x.right) < 3) err(W, '@contrast: needs ≥3 examples or table rows');
+  const summ = by('summary');
+  if (sum(summ, (x) => x.bullets) < 5) err(W, `@summary: ${sum(summ, (x) => x.bullets)} bullet points (min 5)`);
+  if (st.untranslated) err(W, `${st.untranslated} example line(s) without " — Türkçe" translation`);
+  if (st.examples + st.right < 30) err(W, `${st.examples + st.right} example sentences in total (min 30)`);
+  if (st.minutes < MIN_LESSON_MINUTES) err(W, `estimated reading time ${st.minutes.toFixed(1)} min (min ${MIN_LESSON_MINUTES})`);
+  else if (st.minutes > 25) warn(W, `estimated reading time ${st.minutes.toFixed(1)} min is long (max ≈ 20)`);
+  if (verbose) console.log(`  ${l.id}: ${st.minutes.toFixed(1)} min, ${st.words} words, ${st.examples} ex, ${st.checks} checks`);
+  checkChecks(W, l);
+}
+
+function checkSkillLesson(where: string, l: Lesson) {
+  const W = `${where} ${l.id}`;
+  const kinds = new Set(l.sections.map((s) => s.kind));
+  const st = lessonStats(l);
+  const need: Record<Lesson['kind'], SectionKind[]> = {
+    grammar: [],
+    strategy: ['strategy'],
+    writing: ['structure', 'phrases', 'linkers', 'analysis'],
+    speaking: ['sound', 'drill', 'phrases'],
+  };
+  for (const k of need[l.kind]) if (!kinds.has(k)) err(W, `missing section @${k}`);
+  const minWords = { grammar: 0, strategy: 150, writing: 320, speaking: 220 }[l.kind];
+  if (st.words < minWords) err(W, `${st.words} words (min ${minWords} for a ${l.kind} lesson)`);
+  if (st.untranslated) err(W, `${st.untranslated} example line(s) without " — Türkçe" translation`);
+  if (l.kind === 'strategy' && st.examples < 2) err(W, `strategy lesson needs ≥2 examples (has ${st.examples})`);
+  if (l.kind === 'writing') {
+    const phrases = l.sections.filter((s) => s.kind === 'phrases').map(sectionStats);
+    if (phrases.reduce((a, x) => a + x.examples, 0) < 5) err(W, '@phrases: needs ≥5 template sentences (> EN — TR)');
+    const linkers = l.sections.filter((s) => s.kind === 'linkers').map(sectionStats);
+    if (linkers.reduce((a, x) => a + x.examples + x.tableRows + x.bullets, 0) < 4) err(W, '@linkers: needs ≥4 connectors with examples');
+    const an = l.sections.filter((s) => s.kind === 'analysis').map(sectionStats);
+    if (an.reduce((a, x) => a + x.examples + x.bullets + x.tableRows, 0) < 4) err(W, '@analysis: needs an annotated model text (≥4 annotated lines)');
+  }
+  if (l.kind === 'speaking') {
+    const drill = l.sections.filter((s) => s.kind === 'drill').map(sectionStats);
+    if (drill.reduce((a, x) => a + x.examples, 0) < 6) err(W, '@drill: needs ≥6 listen-and-repeat lines (> EN — TR)');
+    const ph = l.sections.filter((s) => s.kind === 'phrases').map(sectionStats);
+    if (ph.reduce((a, x) => a + x.examples, 0) < 4) err(W, '@phrases: needs ≥4 everyday phrases (> EN — TR)');
+  }
+  checkChecks(W, l);
+}
+
+function checkContext(where: string, ctx: VocabContext, dayWords: Word[]) {
+  if (ctx.lines.length < 6) err(where, `context "${ctx.title}": ${ctx.lines.length} lines (min 6)`);
+  const toks = tokens(ctx.lines.map((l) => l.en).join(' ')).map((t) => lemmaCandidates(t));
+  const flat = ctx.lines.map((l) => l.en.toLowerCase()).join(' ');
+  const missing = dayWords.filter((w) => {
+    const parts = w.en.toLowerCase().split(/\s+/);
+    if (parts.length > 1) return !parts.every((p) => toks.some((c) => c.includes(p))) && !flat.includes(w.en.toLowerCase());
+    return !toks.some((c) => c.includes(parts[0]));
+  });
+  const ratio = 1 - missing.length / Math.max(1, dayWords.length);
+  if (ratio < 0.8) err(where, `context uses ${Math.round(ratio * 100)}% of the day's words (min 80%) — missing: ${missing.map((w) => w.en).join(', ')}`);
+  else if (missing.length) warn(where, `context does not use: ${missing.map((w) => w.en).join(', ')}`);
+  for (const l of ctx.lines) if (!TR_HINT.test(l.tr) && l.tr.split(' ').length > 2) warn(where, `context translation may not be Turkish: "${l.tr.slice(0, 40)}"`);
+}
+
+/** American English: spelling (all text) + vocabulary/usage (English-only text). */
+function checkUs(where: string, english: string[], mixed: string[]) {
+  const seen = new Set<string>();
+  const report = (txt: string, vocab: boolean) => {
+    for (const i of usEnglishIssues(txt, { vocab })) {
+      const k = `${i.level}|${i.match.toLowerCase()}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const ctx = txt.length > 70 ? `${txt.slice(Math.max(0, txt.toLowerCase().indexOf(i.match.toLowerCase()) - 30)).slice(0, 70)}…` : txt;
+      (i.level === 'error' ? err : warn)(where, `BrE "${i.match}" → ${i.suggestion} — "${ctx.replace(/\n/g, ' ')}"`);
+    }
+  };
+  for (const t of english) report(t, true);
+  for (const t of mixed) report(t, false);
+}
+
+/** English fragments of a lesson body: examples, ✓ lines (✗ lines are deliberate errors). */
+function lessonEnglish(l: Lesson): string[] {
+  const out: string[] = [];
+  for (const s of l.sections) {
+    for (const line of s.body.split('\n')) {
+      if (line.startsWith('> ')) out.push(line.slice(2).split(' — ')[0]);
+      if (line.startsWith('✓ ')) out.push(line.slice(2).split(' — ')[0]);
+    }
+    for (const e of s.checks) out.push(exerciseText(e));
+  }
+  return out;
+}
+
 function partOverlap(a: string, b: string): boolean {
   const stop = new Set(['ve', 'ile', 'the', 'a', 'and', 'of', 'vs', 'için', 'bir']);
   const ta = new Set(normalize(a).split(/[\s/()-]+/).filter((x) => x.length > 2 && !stop.has(x)));
@@ -255,6 +387,10 @@ function checkWeek(w: WeekContent, c: CurriculumWeek, taughtBefore: Map<string, 
       if (!ok) err(where, `example sentence does not contain the word`);
     }
     if (!TR_HINT.test(word.exTr) && word.exTr.split(' ').length > 3) warn(where, 'exampleTr may not be Turkish');
+    for (const i of usIpaIssues(word.ipa)) err(where, `IPA ${word.ipa}: "${i.match}" → ${i.suggestion}`);
+    if (word.note.length < 25 || !TR_HINT.test(word.note)) err(where, 'usage note (Kullanım) missing/too short or not Turkish');
+    if (word.say.length < 12 || !TR_HINT.test(word.say)) err(where, 'pronunciation tip missing/too short or not Turkish');
+    if (word.confuse && !TR_HINT.test(word.confuse)) warn(where, 'confuse note may not be Turkish');
     if (word.coll.length === 0 && (word.pos === 'n' || word.pos === 'v' || word.pos === 'adj')) warn(where, 'no collocations');
   }
   if (lowerLevel > wordsOfWeek.length * 0.1) err(W, `${lowerLevel} words below band level (max 10%)`);
@@ -272,10 +408,13 @@ function checkWeek(w: WeekContent, c: CurriculumWeek, taughtBefore: Map<string, 
     }
     if (d.grammar.part.part !== d.day) err(D, `grammar part ${d.grammar.part.part} on day ${d.day}`);
     const cp = c.parts[d.day - 1];
-    if (!partOverlap(cp, d.grammar.part.title + ' ' + d.grammar.part.body.slice(0, 400)))
+    if (!partOverlap(cp, d.grammar.part.title + ' ' + lessonPlain(d.grammar.part.lesson).slice(0, 600)))
       err(D, `grammar "${d.grammar.part.title}" does not match curriculum G${d.day}: "${cp}"`);
-    if (d.grammar.part.body.length < 400) err(D, 'grammar explanation is too short');
-    if (!/^> /m.test(d.grammar.part.body)) err(D, 'grammar explanation has no example lines ("> ")');
+    checkGrammarLesson(D, d.grammar.part.lesson);
+    checkContext(D, d.context, wordsOfWeek.filter((x) => x.day === d.day));
+    checkSkillLesson(D, d.strategy);
+    checkSkillLesson(D, d.output.lesson);
+    if (d.grammar.exercises.some((e) => !e.ref)) err(D, `${d.grammar.exercises.filter((e) => !e.ref).length} core grammar exercise(s) without ">section" (Konuya dön)`);
     if (d.grammar.exercises.length < 8) err(D, `${d.grammar.exercises.length} grammar exercises (min 8)`);
     const types = new Set(d.grammar.exercises.map((e) => e.type));
     if (types.size < 3) err(D, `grammar exercises use only ${types.size} types`);
@@ -298,6 +437,33 @@ function checkWeek(w: WeekContent, c: CurriculumWeek, taughtBefore: Map<string, 
     if (d.output.type === 'writing') checkWriting(D, d.output.task, band);
     else checkSpeaking(D, d.output.task, band);
   }
+
+  for (let day = 1; day <= 6; day++) {
+    const n = wordsOfWeek.filter((x) => x.day === day && x.confuse).length;
+    if (n < 2) warn(`${W} d${day}`, `only ${n} word(s) with a "karıştırma" note (make/do, say/tell…)`);
+  }
+
+  // --- American English
+  const eng: string[] = [
+    ...wordsOfWeek.flatMap((x) => [x.en, x.ex, ...x.coll, ...x.family]),
+    ...w.days.flatMap((d) => [
+      ...d.context.lines.map((l) => l.en),
+      ...lessonEnglish(d.grammar.part.lesson),
+      ...lessonEnglish(d.strategy),
+      ...lessonEnglish(d.output.lesson),
+      ...d.grammar.exercises.map(exerciseText),
+      ...d.passage.text,
+      ...d.passage.questions.map(exerciseText),
+      d.output.type === 'writing' ? `${d.output.task.task}\n${d.output.task.model}` : `${d.output.task.items.join('\n')}\n${d.output.task.model ?? ''}\n${d.output.task.phrases.join('\n')}`,
+    ]),
+    ...w.extra.exercises.map(exerciseText),
+    ...w.extra.passages.flatMap((p) => [...p.text, ...p.questions.map(exerciseText)]),
+    ...w.extra.writing.flatMap((t) => [t.task, t.model]),
+    ...w.extra.speaking.flatMap((t) => [...t.items, t.model ?? '', ...t.phrases]),
+    ...w.test.flatMap((s) => [...(s.passage?.text ?? []), ...s.exercises.map(exerciseText)]),
+  ];
+  const mixed = w.days.flatMap((d) => [lessonPlain(d.grammar.part.lesson), lessonPlain(d.strategy), lessonPlain(d.output.lesson)]);
+  checkUs(`${W} US-English`, eng, mixed);
 
   // --- extra pool
   const X = `${W} extra`;
@@ -361,6 +527,7 @@ function checkExam(e: Exam, taught: Map<string, Word>) {
     if (s.speaking) checkSpeaking(X, s.speaking, band);
     if (!s.exercises.length && !s.writing && !s.speaking) err(X, `section ${s.skill} is empty`);
   }
+  checkUs(`${X} US-English`, e.sections.flatMap((s) => [...(s.passage?.text ?? []), ...s.exercises.map(exerciseText), s.writing?.model ?? '', ...(s.speaking?.items ?? [])]), []);
   if (e.kind === 'level') {
     for (const skill of ['vocab', 'grammar', 'reading', 'listening', 'writing', 'speaking'] as const)
       if (!e.sections.some((s) => s.skill === skill)) err(X, `missing ${skill} section`);

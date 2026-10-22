@@ -13,7 +13,8 @@ import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { wordCount } from '@/lib/text';
 import { analyzeWriting } from '@/lib/writingCheck';
 import { hasApiKey, writingFeedback } from '@/services/ai';
-import { findWritingTask, weekInfo } from '@/services/content';
+import { findWritingTask, getWeek, weekInfo } from '@/services/content';
+import { LessonView } from '@/components/LessonView';
 import { finishBlock } from '@/services/progress';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
@@ -39,6 +40,9 @@ export default function WritingSession() {
   const week = Number(params.week ?? task?.week ?? 0);
   const day = Number(params.day ?? 0);
   const timer = useStudyTimer(mode === 'core' ? 'core-writing' : mode === 'extra' ? 'extra-writing' : 'practice-writing', week || undefined, day || undefined);
+  const dayOut = mode === 'core' ? getWeek(week)?.days[day - 1]?.output : undefined;
+  const lesson = dayOut?.type === 'writing' ? dayOut.lesson : undefined;
+  const [lessonOpen, setLessonOpen] = useState(!!lesson);
   const [text, setText] = useState('');
   const [stage, setStage] = useState<'write' | 'check' | 'done'>('write');
   const [checks, setChecks] = useState<Record<string, boolean>>({});
@@ -116,6 +120,13 @@ export default function WritingSession() {
       {stats.avgSentence > 25 && <Text v="small" color={c.warning}>Cümlelerin çok uzun; bazılarını bölmeyi dene.</Text>}
     </Card>
   );
+
+  if (lesson && lessonOpen)
+    return (
+      <SessionShell title={lesson.title} subtitle={`Ders · Hafta ${week} · Gün ${day}`} onActivity={timer.tick}>
+        <LessonView lesson={lesson} onActivity={timer.tick} finishLabel="Yazma görevine geç" onFinish={() => setLessonOpen(false)} />
+      </SessionShell>
+    );
 
   return (
     <SessionShell

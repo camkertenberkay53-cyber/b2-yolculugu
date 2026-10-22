@@ -13,7 +13,8 @@ import { recognitionAvailable, useRecognizer } from '@/hooks/useRecognizer';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { heardWords, similarity, wordCount } from '@/lib/text';
 import { analyzeWriting } from '@/lib/writingCheck';
-import { findSpeakingTask, weekInfo } from '@/services/content';
+import { findSpeakingTask, getWeek, weekInfo } from '@/services/content';
+import { LessonView } from '@/components/LessonView';
 import { feedbackHaptic } from '@/services/haptics';
 import { finishBlock } from '@/services/progress';
 import { stopSpeaking } from '@/services/speech';
@@ -74,6 +75,9 @@ export default function SpeakingSession() {
   const week = Number(params.week ?? task?.week ?? 0);
   const day = Number(params.day ?? 0);
   const timer = useStudyTimer(mode === 'core' ? 'core-speaking' : mode === 'extra' ? 'extra-speaking' : 'practice-speaking', week || undefined, day || undefined);
+  const dayOut = mode === 'core' ? getWeek(week)?.days[day - 1]?.output : undefined;
+  const lesson = dayOut?.type === 'speaking' ? dayOut.lesson : undefined;
+  const [lessonOpen, setLessonOpen] = useState(!!lesson);
   const rec = useRecognizer();
   const available = useMemo(() => recognitionAvailable(), []);
   const [idx, setIdx] = useState(0);
@@ -132,6 +136,13 @@ export default function SpeakingSession() {
   };
 
   const avg = scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) : 0;
+
+  if (lesson && lessonOpen)
+    return (
+      <SessionShell title={lesson.title} subtitle={`Ders · Hafta ${week} · Gün ${day}`} onActivity={timer.tick}>
+        <LessonView lesson={lesson} onActivity={timer.tick} finishLabel="Konuşma görevine geç" onFinish={() => setLessonOpen(false)} />
+      </SessionShell>
+    );
 
   return (
     <SessionShell

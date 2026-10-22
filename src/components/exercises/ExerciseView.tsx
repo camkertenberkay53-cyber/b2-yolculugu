@@ -6,6 +6,9 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import type { Exercise } from '@/content/types';
 import { grade, orderChips, type GradeResult, type Response } from '@/lib/grade';
 import { rngFor, scramble } from '@/lib/rng';
+import { router } from 'expo-router';
+
+import { lessonLinkFor } from '@/services/content';
 import { feedbackHaptic, tapHaptic } from '@/services/haptics';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
@@ -67,7 +70,20 @@ function OptionButton({ label, state, onPress, disabled }: { label: string; stat
   );
 }
 
-export function FeedbackPanel({ result, exp, onNext, nextLabel = 'Devam' }: { result: GradeResult; exp: string; onNext: () => void; nextLabel?: string }) {
+export function FeedbackPanel({
+  result,
+  exp,
+  onNext,
+  nextLabel = 'Devam',
+  link,
+}: {
+  result: GradeResult;
+  exp: string;
+  onNext: () => void;
+  nextLabel?: string;
+  /** "Konuya dön": the lesson section that teaches this point. */
+  link?: { title: string; onPress: () => void } | null;
+}) {
   const { c } = useTheme();
   const ok = result.correct;
   const title = result.verdict === 'almost' ? 'Neredeyse! Küçük bir yazım farkı var.' : ok ? 'Doğru! 🎉' : 'Yanlış';
@@ -95,9 +111,24 @@ export function FeedbackPanel({ result, exp, onNext, nextLabel = 'Devam' }: { re
         </View>
       )}
       <Text v="small">{exp}</Text>
+      {!ok && link ? (
+        <Pressable onPress={link.onPress} accessibilityRole="link" hitSlop={6}>
+          <Row gap={6}>
+            <Icon name="book-outline" size={16} color={c.primary} />
+            <Text v="smallStrong" color={c.primary} style={{ textDecorationLine: 'underline', flex: 1 }}>
+              Konuya dön → {link.title}
+            </Text>
+          </Row>
+        </Pressable>
+      ) : null}
       <Button title={nextLabel} kind={ok ? 'success' : 'danger'} onPress={onNext} style={{ marginTop: space.sm }} />
     </Animated.View>
   );
+}
+
+function lessonLink(e: Exercise) {
+  const l = lessonLinkFor(e);
+  return l ? { title: l.title, onPress: () => router.push({ pathname: '/lesson/[id]', params: { id: l.lessonId, s: l.section } }) } : null;
 }
 
 export function ExerciseView({
@@ -293,7 +324,7 @@ export function ExerciseView({
       {!result ? (
         <Button title="Kontrol et" onPress={() => check()} disabled={response === null} />
       ) : (
-        <FeedbackPanel result={result} exp={e.exp} onNext={() => onDone(result.correct)} />
+        <FeedbackPanel result={result} exp={e.exp} onNext={() => onDone(result.correct)} link={lessonLink(e)} />
       )}
     </Animated.View>
   );

@@ -16,6 +16,7 @@ import {
   getSettings,
   reviewsDoneToday,
   seenItems,
+  setKv,
   speakingCount,
 } from '@/db/repo';
 import { newlyEarned, type BadgeDef } from '@/lib/badges';
@@ -102,6 +103,11 @@ export async function finishBlock(ref: DayRef, block: CoreBlock | 'test'): Promi
   if (block === 'test' || CORE_BLOCKS.every((b) => blocks.has(b))) {
     await completeDay(ref.week, ref.day);
     dayCompleted = true;
+    if (block !== 'test') {
+      // "Gün sonu özeti" opens from the Bugün screen once the session closes.
+      await setKv('summary.pending', ref);
+      await setKv('summary.last', ref);
+    }
   }
   const badges = await checkBadges();
   await rescheduleNotifications();

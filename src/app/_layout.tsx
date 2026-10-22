@@ -44,6 +44,7 @@ function AppStack() {
         <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="session" options={MODAL} />
         <Stack.Screen name="exam/[id]" options={MODAL} />
+        <Stack.Screen name="lesson/[id]" options={MODAL} />
       </Stack>
       <ToastHost />
     </NavThemeProvider>

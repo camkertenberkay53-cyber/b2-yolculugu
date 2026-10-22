@@ -1,6 +1,6 @@
 # İçerik kalite kontrol raporu
 
-- Haftalar: 1, 2, 3
-- Kelime: 300
+- Haftalar: —
+- Kelime: 0
 - Sınav: placement
 - Hata: 0, Uyarı: 0
