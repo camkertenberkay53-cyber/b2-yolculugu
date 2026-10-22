@@ -1,7 +1,7 @@
 # İçerik kalite kontrol raporu
 
-- Haftalar: 1, 2, 3, 4, 5, 6, 7
-- Kelime: 676
+- Haftalar: 1, 2, 3, 4, 5, 6, 7, 8
+- Kelime: 768
 - Sınav: level-a2, placement
 - Hata: 0, Uyarı: 1
 

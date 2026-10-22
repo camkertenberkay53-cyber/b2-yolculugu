@@ -9,6 +9,7 @@ export const weekLoaders: Record<number, () => WeekContent> = {
   5: () => require('./weeks/w05.json'),
   6: () => require('./weeks/w06.json'),
   7: () => require('./weeks/w07.json'),
+  8: () => require('./weeks/w08.json'),
 };
 
 export const examLoaders: Record<string, () => Exam> = {
