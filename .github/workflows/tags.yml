@@ -1,0 +1,33 @@
+name: Aşama etiketleri
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/release-tags.txt', '.github/workflows/tags.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Eksik etiketleri oluştur
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          grep -v '^\s*#' .github/release-tags.txt | while read -r tag ref; do
+            [ -z "$tag" ] && continue
+            sha=$(git rev-parse --verify "$ref^{commit}")
+            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              echo "✓ $tag zaten var ($(git rev-parse --short "$tag^{commit}"))"
+              continue
+            fi
+            git tag -a "$tag" "$sha" -m "$tag"
+            git push origin "refs/tags/$tag"
+            echo "＋ $tag → $sha"
+          done
