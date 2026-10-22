@@ -36,16 +36,27 @@ function readWeekSource(path: string): { src: string; locate: (line: number) => 
   };
 }
 
-export function compile(): Compiled {
+/**
+ * Compiles content/weeks. `drafts` (folders like content/drafts/w05) are compiled as
+ * if they were in content/weeks — used by `npm run qc -- --draft content/drafts/w05`.
+ */
+export function compile(drafts: string[] = []): Compiled {
   const curriculum = loadCurriculum();
   const weeksDir = join(ROOT, 'content', 'weeks');
   const weeks: WeekContent[] = [];
   const words: Word[] = [];
-  for (const f of readdirSync(weeksDir).filter((x) => /^w\d\d(\.md)?$/.test(x)).sort()) {
-    const n = Number(f.slice(1, 3));
+  const entries = new Map<number, string>();
+  for (const f of readdirSync(weeksDir).filter((x) => /^w\d\d(\.md)?$/.test(x))) entries.set(Number(f.slice(1, 3)), join(weeksDir, f));
+  for (const d of drafts) {
+    const m = /w(\d\d)(\.md)?\/?$/.exec(d);
+    if (!m) throw new Error(`draft "${d}" must be a wNN folder or wNN.md file`);
+    entries.set(Number(m[1]), d.startsWith('/') ? d : join(ROOT, d));
+  }
+  for (const [n, path] of [...entries].sort((a, b) => a[0] - b[0])) {
+    const f = path.split('/').pop()!;
     const c = curriculum[n - 1];
     if (!c) throw new Error(`${f}: no such week in curriculum.md`);
-    const source = readWeekSource(join(weeksDir, f));
+    const source = readWeekSource(path);
     let parsed;
     try {
       parsed = parseWeek(`content/weeks/${f}`, source.src, { band: c.band, grammarTitle: c.grammar, theme: c.theme });

@@ -10,9 +10,13 @@ export async function englishVoices(): Promise<Speech.Voice[]> {
   if (cachedVoices) return cachedVoices;
   try {
     const all = await Speech.getAvailableVoicesAsync();
-    cachedVoices = all
-      .filter((v) => v.language?.toLowerCase().startsWith('en'))
-      .sort((a, b) => (b.quality === Speech.VoiceQuality.Enhanced ? 1 : 0) - (a.quality === Speech.VoiceQuality.Enhanced ? 1 : 0));
+    // The app teaches American English: only en-US voices (any English voice as a fallback).
+    const isUs = (v: Speech.Voice) => /^en[-_]us$/i.test(v.language ?? '');
+    const english = all.filter((v) => v.language?.toLowerCase().startsWith('en'));
+    const us = english.filter(isUs);
+    cachedVoices = (us.length ? us : english).sort(
+      (a, b) => (b.quality === Speech.VoiceQuality.Enhanced ? 1 : 0) - (a.quality === Speech.VoiceQuality.Enhanced ? 1 : 0),
+    );
   } catch {
     cachedVoices = [];
   }

@@ -24,6 +24,7 @@ const warn = (where: string, msg: string) => issues.push({ level: 'warn', where,
 const args = process.argv.slice(2);
 const onlyWeek = args.includes('--week') ? Number(args[args.indexOf('--week') + 1]) : null;
 const verbose = args.includes('--verbose');
+const drafts = args.flatMap((a, i) => (a === '--draft' ? [args[i + 1]] : []));
 
 const DAILY_WORDS: Record<Band, number[]> = {
   A2: [17, 17, 17, 17, 16, 16],
@@ -538,7 +539,7 @@ function checkExam(e: Exam, taught: Map<string, Word>) {
 
 function main() {
   const curriculum = loadCurriculum();
-  const { weeks, words, exams } = compile();
+  const { weeks, words, exams } = compile(drafts);
   const byWeek = new Map<number, WeekContent>(weeks.map((w) => [w.week, w]));
   const taught = new Map<string, Word>();
   const seenQ = new Map<string, string>();
@@ -574,7 +575,7 @@ function main() {
     ...(errors.length ? ['## Hatalar', '', ...errors.map((i) => `- **${i.where}** — ${i.msg}`), ''] : []),
     ...(warns.length ? ['## Uyarılar', '', ...warns.map((i) => `- ${i.where} — ${i.msg}`), ''] : []),
   ];
-  writeFileSync(join(ROOT, 'content', 'qc-report.md'), lines.join('\n'));
+  if (!drafts.length) writeFileSync(join(ROOT, 'content', 'qc-report.md'), lines.join('\n'));
   for (const i of issues) console.log(`${i.level === 'error' ? 'ERROR' : 'warn '} ${i.where}: ${i.msg}`);
   console.log(`\nQC: ${weeks.length} weeks, ${words.length} words, ${exams.length} exams — ${errors.length} errors, ${warns.length} warnings`);
   if (errors.length) process.exit(1);
