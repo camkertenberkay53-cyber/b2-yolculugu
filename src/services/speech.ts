@@ -58,7 +58,8 @@ export async function speakLong(paragraphs: string[], opts: SpeakOptions & { onP
     }
     const idx = i++;
     opts.onParagraph?.(idx);
-    Speech.speak(paragraphs[idx], {
+    // Dialogue lines start with a speaker label ("Sam: …"); the label is not read aloud.
+    Speech.speak(paragraphs[idx].replace(/^[A-Z][A-Za-z.' ]{0,18}:\s+/, ''), {
       language: 'en-US',
       voice: s.voiceId ?? undefined,
       rate: SPEECH_RATE[speed],
