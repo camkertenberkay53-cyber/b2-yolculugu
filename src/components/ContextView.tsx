@@ -35,7 +35,13 @@ export function markWords(en: string, words: Word[]): { t: string; hit: boolean 
       }
     }
     if (hit) {
-      out.push({ t: parts.slice(i, i + span).join(''), hit: true });
+      const chunk = parts.slice(i, i + span).join('');
+      const m = /^([^A-Za-z]*)(.*?[A-Za-z])([^A-Za-z]*)$/.exec(chunk);
+      if (m) {
+        if (m[1]) out.push({ t: m[1], hit: false });
+        out.push({ t: m[2], hit: true });
+        if (m[3]) out.push({ t: m[3], hit: false });
+      } else out.push({ t: chunk, hit: true });
       i += span - 1;
     } else out.push({ t: parts[i], hit: false });
   }
