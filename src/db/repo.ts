@@ -6,7 +6,7 @@ import type { SrsCard } from '@/lib/sm2';
 import type { DailyTime } from '@/lib/time';
 import type { TopicStat } from '@/lib/weak';
 
-import { getDb } from './db';
+import { getDb, inTransaction } from './db';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
 import { invalidate } from './store';
 
@@ -20,6 +20,10 @@ export async function getSettings(): Promise<Settings> {
   const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM kv WHERE key = ?', 'settings');
   settingsCache = { ...DEFAULT_SETTINGS, ...(row ? (JSON.parse(row.value) as Partial<Settings>) : {}) };
   return settingsCache;
+}
+
+export function resetSettingsCache() {
+  settingsCache = null;
 }
 
 export async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
@@ -167,7 +171,7 @@ export async function getHistory(): Promise<ProgramHistory> {
 
 export async function setRemedialPlan(band: LevelBand, topics: string[]) {
   const db = await getDb();
-  await db.withExclusiveTransactionAsync(async (tx) => {
+  await inTransaction(db, async (tx) => {
     await tx.runAsync('DELETE FROM remedial WHERE band = ?', band);
     for (const t of topics) await tx.runAsync('INSERT INTO remedial (band, topic, done) VALUES (?, ?, 0)', band, t);
   });
@@ -513,4 +517,10 @@ export async function counts(): Promise<{ words: number; writings: number; tests
     perfectTests: await one("SELECT COUNT(*) AS n FROM exams WHERE exam_id LIKE 'week-%' AND score >= 100"),
     notes: await one('SELECT COUNT(*) AS n FROM notes'),
   };
+}
+
+/** Active seconds recorded for a program week. */
+export async function secondsForWeek(week: number): Promise<number> {
+  const db = await getDb();
+  return (await db.getFirstAsync<{ s: number | null }>('SELECT SUM(seconds) AS s FROM sessions WHERE week = ?', week))?.s ?? 0;
 }

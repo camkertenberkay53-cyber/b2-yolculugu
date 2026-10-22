@@ -92,7 +92,7 @@ export function loadLexicon(): Lexicon {
 export const ALWAYS_KNOWN = new Set(
   [
     // contractions / auxiliaries after normalisation
-    'cannot', 'not', 'okay', 'ok', 'mr', 'mrs', 'ms', 'dr', 'tv', 'pm', 'am', 'etc', 'oh', 'yeah', 'wow', 'hmm', 'um',
+    'cannot', 'not', 'sometimes', 'okay', 'ok', 'mr', 'mrs', 'ms', 'dr', 'tv', 'pm', 'am', 'etc', 'oh', 'yeah', 'wow', 'hmm', 'um',
     // numbers and ordinals
     'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
     'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'thirty', 'forty',

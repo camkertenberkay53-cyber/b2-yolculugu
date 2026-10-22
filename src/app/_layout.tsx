@@ -10,21 +10,26 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavThemeProvider } fro
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { ToastHost } from '@/components/ToastHost';
 import { getSettings } from '@/db/repo';
-import { useQuery } from '@/db/store';
+import { invalidate, useQuery } from '@/db/store';
+import { configureNotifications, rescheduleNotifications } from '@/services/notifications';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { fonts } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
+configureNotifications();
+
+const MODAL = { presentation: 'fullScreenModal' as const, headerShown: false, gestureEnabled: false };
 
 function AppStack() {
   const { c, dark } = useTheme();
   const base = dark ? DarkTheme : DefaultTheme;
   return (
-    <NavThemeProvider
-      value={{ ...base, colors: { ...base.colors, background: c.bg, card: c.bg, text: c.text, border: c.border, primary: c.primary } }}>
+    <NavThemeProvider value={{ ...base, colors: { ...base.colors, background: c.bg, card: c.bg, text: c.text, border: c.border, primary: c.primary } }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
@@ -37,7 +42,10 @@ function AppStack() {
         }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen name="session" options={MODAL} />
+        <Stack.Screen name="exam/[id]" options={MODAL} />
       </Stack>
+      <ToastHost />
     </NavThemeProvider>
   );
 }
@@ -50,6 +58,18 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
+
+  useEffect(() => {
+    void rescheduleNotifications();
+    // A new calendar day may have started while the app was in the background.
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') {
+        invalidate();
+        void rescheduleNotifications();
+      }
+    });
+    return () => sub.remove();
+  }, []);
 
   if (!ready) return null;
   return (

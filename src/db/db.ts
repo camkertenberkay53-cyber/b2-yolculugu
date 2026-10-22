@@ -1,5 +1,6 @@
 // SQLite connection and schema migrations (PRAGMA user_version).
 import * as SQLite from 'expo-sqlite';
+import { Platform } from 'react-native';
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -52,12 +53,21 @@ export const BACKUP_TABLES = [
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
 
+/**
+ * Runs `fn` in a transaction. Native uses an exclusive transaction (only fn's queries
+ * are inside it); the web build (used for automated UI tests) only has the plain one.
+ */
+export async function inTransaction(db: SQLite.SQLiteDatabase, fn: (tx: SQLite.SQLiteDatabase) => Promise<void>) {
+  if (Platform.OS === 'web') await db.withTransactionAsync(() => fn(db));
+  else await db.withExclusiveTransactionAsync(fn);
+}
+
 async function migrate(db: SQLite.SQLiteDatabase) {
-  await db.execAsync('PRAGMA journal_mode = WAL;');
+  if (Platform.OS !== 'web') await db.execAsync('PRAGMA journal_mode = WAL;');
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   let v = row?.user_version ?? 0;
   while (v < MIGRATIONS.length) {
-    await db.withExclusiveTransactionAsync(async (tx) => {
+    await inTransaction(db, async (tx) => {
       await tx.execAsync(MIGRATIONS[v]);
     });
     v++;

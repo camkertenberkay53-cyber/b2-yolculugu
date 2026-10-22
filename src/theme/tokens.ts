@@ -30,6 +30,9 @@ export interface Palette {
   b2Soft: string;
   overlay: string;
   shadow: string;
+  /** chart series (validated with the dataviz palette checker, both modes) */
+  chartActive: string;
+  chartPassive: string;
 }
 
 export const light: Palette = {
@@ -61,6 +64,8 @@ export const light: Palette = {
   b2Soft: '#F3E8FD',
   overlay: 'rgba(15, 15, 15, 0.45)',
   shadow: '#000000',
+  chartActive: '#4F46E5',
+  chartPassive: '#EB6834',
 };
 
 export const dark: Palette = {
@@ -92,6 +97,8 @@ export const dark: Palette = {
   b2Soft: '#2E1B45',
   overlay: 'rgba(0, 0, 0, 0.6)',
   shadow: '#000000',
+  chartActive: '#7B73EE',
+  chartPassive: '#D95926',
 };
 
 export const fonts = {
