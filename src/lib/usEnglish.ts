@@ -98,7 +98,7 @@ const VOCAB: Rule[] = [
 const IPA_RULES: Rule[] = [
   [/ɒ/g, 'AmE: ɑ (hot /hɑːt/)', 'error'],
   [/əʊ/g, 'AmE: oʊ (go /ɡoʊ/)', 'error'],
-  [/ɪə|eə|(?<!a)ʊə/g, 'AmE: ɪr / er / ʊr (here /hɪr/)', 'error'],
+  [/(?<!a)ɪə|eə|(?<!a)ʊə/g, 'AmE: ɪr / er / ʊr (here /hɪr/)', 'error'],
   [/ɜː(?!r)/g, 'AmE: ɝ (bird /bɝːd/)', 'error'],
 ];
 
