@@ -37,6 +37,9 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,8 +65,19 @@ jobs:
           VERSION=$(node -p "require('./app.json').expo.version")
           echo "file=b2-yolculugu-v${VERSION}-${GITHUB_SHA::7}.apk" >> "$GITHUB_OUTPUT"
           cp android/app/build/outputs/apk/release/app-release.apk "b2-yolculugu-v${VERSION}-${GITHUB_SHA::7}.apk"
+      # Artifact depolama kotası sınırlı: yalnızca en yeni APK'lar saklanır.
+      - name: Eski APK artifact'larını temizle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" \
+            --jq '.artifacts | sort_by(.created_at) | reverse | .[2:] | .[].id' |
+          while read -r id; do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" && echo "silindi: $id"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.name.outputs.file }}
           path: ${{ steps.name.outputs.file }}
-          retention-days: 30
+          compression-level: 0
+          retention-days: ${{ github.ref == 'refs/heads/main' && 14 || 5 }}
