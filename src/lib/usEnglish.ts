@@ -84,7 +84,7 @@ const VOCAB: Rule[] = [
   [/\bautumn\b/gi, 'fall', 'warn'],
   [/\btimetables?\b/gi, 'schedule', 'warn'],
   [/\bfootball\b/gi, 'soccer (AmE’de football = Amerikan futbolu)', 'warn'],
-  [/\bshops?\b/gi, 'store', 'warn'],
+  [/(?<!\b(?:gift|coffee|repair|barber|thrift|pawn|body|auto|print) )\bshops?\b(?! (?:for|around))/gi, 'store', 'warn'],
   [/\bpost(ed|ing)? (a |the )?(letter|parcel|card)s?\b/gi, 'mail', 'warn'],
   [/\bparcels?\b/gi, 'package', 'warn'],
   [/\bterm(s)? (time|starts|begins)\b/gi, 'semester', 'warn'],
