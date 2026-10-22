@@ -322,7 +322,7 @@ function checkContext(where: string, ctx: VocabContext, dayWords: Word[]) {
 function checkUs(where: string, english: string[], mixed: string[]) {
   const seen = new Set<string>();
   const report = (txt: string, vocab: boolean) => {
-    for (const i of usEnglishIssues(txt, { vocab })) {
+    for (const i of usEnglishIssues(txt, { vocab, turkish: !vocab })) {
       const k = `${i.level}|${i.match.toLowerCase()}`;
       if (seen.has(k)) continue;
       seen.add(k);

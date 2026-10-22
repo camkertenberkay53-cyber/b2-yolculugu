@@ -116,10 +116,14 @@ function run(rules: Rule[], text: string): UsIssue[] {
  * Checks English text. Lines that intentionally talk about British English (they
  * mention "İngiliz" or "BrE") are skipped.
  */
-export function usEnglishIssues(text: string, opts: { vocab?: boolean } = {}): UsIssue[] {
+/** Turkish words that look like British spellings (metre, litre…) — fine inside Turkish text. */
+const TURKISH_WORDS = new Set(['metre', 'kilometre', 'santimetre', 'milimetre', 'litre', 'mililitre', 'santimetre', 'tiyatro']);
+
+export function usEnglishIssues(text: string, opts: { vocab?: boolean; turkish?: boolean } = {}): UsIssue[] {
   const lines = text.split('\n').filter((l) => !/İngiliz|BrE\b/.test(l));
   const t = lines.join('\n');
-  return [...run(SPELLING, t), ...(opts.vocab === false ? [] : run(VOCAB, t))];
+  const all = [...run(SPELLING, t), ...(opts.vocab === false ? [] : run(VOCAB, t))];
+  return opts.turkish ? all.filter((i) => !TURKISH_WORDS.has(i.match.toLowerCase())) : all;
 }
 
 export function usIpaIssues(ipa: string): UsIssue[] {
