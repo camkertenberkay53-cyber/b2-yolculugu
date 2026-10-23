@@ -80,7 +80,7 @@ const VOCAB: Rule[] = [
   [/\bcinemas?\b/gi, 'movie theater', 'warn'],
   [/\bfilms?\b/gi, 'movie', 'warn'],
   [/\bholidays?\b/gi, 'vacation (AmE’de holiday = resmî tatil)', 'warn'],
-  [/\bflats?\b/gi, 'apartment', 'warn'],
+  [/\b(?:a|the|my|our|your|his|her|their|new|small|rented) flats?\b(?! (?:tire|screen|fee|rate|surface|shoes?))/gi, 'apartment', 'warn'],
   [/\bautumn\b/gi, 'fall', 'warn'],
   [/\btimetables?\b/gi, 'schedule', 'warn'],
   [/\bfootball\b/gi, 'soccer (AmE’de football = Amerikan futbolu)', 'warn'],
