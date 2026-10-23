@@ -91,7 +91,7 @@ fix@6>mistakes | I wouldn't never tell anyone your secret. | I would never tell 
 kwt@6>turkish | My answer will be different if the salary changes. | DEPENDS | My answer ___ the salary. | depends on | "-e bağlı" = depends on.
 order@6>kesinlik | I would definitely choose the job near my family. | would + zarf (definitely) + yalın fiil + nesne.
 mcq#g11.2>use | If it ___ tomorrow, we'll stay home and play board games. | will rain / *rains / rained | 11. hafta tekrarı: First Conditional'da if kısmı Present Simple olur: rains.
-mcq#g11.3>use | I'll call you as soon as I ___ home. | will get / *get / got | 11. hafta tekrarı: as soon as'ten sonra gelecek anlamı için Present Simple kullanılır.
+mcq#g11.3>use | Text me as soon as your train ___ in Chicago. | will arrive / *arrives / arrived | 11. hafta tekrarı: as soon as'ten sonra gelecek anlamı için Present Simple kullanılır.
 gap#g10.2>use | She finally decided ___ (take) the job in Denver. | to take | 10. hafta tekrarı: decide fiilinden sonra to + yalın fiil gelir.
 mcq#g09.3>use | You look stressed. You ___ take a break. | *should / mustn't / don't have to | 9. hafta tekrarı: tavsiye vermek için should kullanılır.
 

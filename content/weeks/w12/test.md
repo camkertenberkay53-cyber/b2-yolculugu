@@ -27,7 +27,7 @@ kwt | You should talk to a counselor. | WERE | If I ___ talk to a counselor. | w
 mcq#g11.2 | If you ___ the plants every day, they'll grow fast. | *water / will water / watered | 11. hafta tekrarı: First Conditional'da if kısmı Present Simple olur: water.
 mcq#g11.3 | I won't go to the party ___ you come with me. | *unless / if / when | 11. hafta tekrarı: unless = if not. "Sen gelmezsen gitmem."
 gap#g10.1 | I really enjoy ___ (cook) for my friends. | cooking | 10. hafta tekrarı: enjoy fiilinden sonra -ing gelir: enjoy cooking.
-mcq#g09.3 | You look tired. You ___ go to bed earlier. | *should / mustn't / don't have to | 9. hafta tekrarı: tavsiye vermek için should kullanılır.
+mcq#g09.3 | Your tooth still hurts? You ___ see a dentist this week. | *should / mustn't / don't have to | 9. hafta tekrarı: tavsiye vermek için should kullanılır.
 === SECTION reading | Okuma
 --- reading | The Year I Said "What If?"
 Two years ago, I had a stable job as an accountant in Dallas. The salary was good, and my life was comfortable. But every night, I asked myself the same question: "What would I do if I weren't afraid?"

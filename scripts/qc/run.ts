@@ -514,6 +514,14 @@ function checkWeek(w: WeekContent, c: CurriculumWeek, taughtBefore: Map<string, 
     warn(W, `exercise vocabulary coverage ${(exCov.ratio * 100).toFixed(1)}% — unknown: ${[...new Set(exCov.unknown)].slice(0, 20).join(', ')}`);
 }
 
+/** Earlier weeks' questions still count for the program-wide duplicate check (with --week). */
+function registerQuestions(w: WeekContent, seenQ: Map<string, string>) {
+  for (const e of [...w.days.flatMap((d) => d.grammar.exercises), ...w.extra.exercises, ...w.test.flatMap((s) => s.exercises)]) {
+    const k = questionKey(e);
+    if (k && !seenQ.has(k)) seenQ.set(k, e.id);
+  }
+}
+
 function checkExam(e: Exam, taught: Map<string, Word>) {
   const X = `exam ${e.id}`;
   const band: Band = e.week === 0 ? 'A2' : bandOfWeek(e.week);
@@ -558,6 +566,7 @@ function main() {
     if (w.grammarTitle !== c.grammar || w.theme !== c.theme) err(`week ${c.week}`, 'title/theme differs from curriculum.md');
     const wordsOfWeek = words.filter((x) => x.week === c.week);
     if (onlyWeek === null || onlyWeek === c.week) checkWeek(w, c, taught, wordsOfWeek, seenQ);
+    else if (c.week < (onlyWeek ?? 0)) registerQuestions(w, seenQ);
     for (const x of wordsOfWeek) taught.set(x.id, x);
   }
   for (const e of exams) checkExam(e, taught);
