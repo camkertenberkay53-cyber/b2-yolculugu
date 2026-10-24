@@ -1,0 +1,30 @@
+name: Artifact temizliği
+
+# Actions artifact depolama kotası dolmasın diye: en yeni APK artifact'ı dışındaki tüm
+# artifact'ları siler. Elle çalıştırılabilir ve her gün bir kez kendiliğinden çalışır.
+# Kurulum için APK'lar Releases sayfasındadır (release asset'leri bu kotaya sayılmaz).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    name: Eski artifact'ları sil
+    runs-on: ubuntu-latest
+    steps:
+      - name: En yeni APK hariç hepsini sil
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" --jq '.artifacts[] | [.id, .name, .created_at] | @tsv' > all.tsv
+          KEEP=$(grep -P '\t[^\t]*\.apk\t' all.tsv | sort -t$'\t' -k3 -r | head -1 | cut -f1)
+          echo "Toplam: $(wc -l < all.tsv) artifact; korunan: ${KEEP:-yok}"
+          while IFS=$'\t' read -r id name created; do
+            [ "$id" = "$KEEP" ] && continue
+            gh api -X DELETE "repos/$REPO/actions/artifacts/$id" && echo "silindi: $name ($created)"
+          done < all.tsv
