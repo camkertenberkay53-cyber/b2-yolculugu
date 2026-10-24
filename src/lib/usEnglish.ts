@@ -79,7 +79,7 @@ const VOCAB: Rule[] = [
   [/\b(the )?underground\b|\bthe tube\b/gi, 'subway', 'warn'],
   [/\bcinemas?\b/gi, 'movie theater', 'warn'],
   [/\bfilms?\b/gi, 'movie', 'warn'],
-  [/\bholidays?\b(?! (?:season|party|parties|sales?|card|cards|shopping|weekend|lights|decorations))/gi, 'vacation (AmE’de holiday = resmî tatil)', 'warn'],
+  [/(?<!\b(?:national|public|federal|religious|bank) )\bholidays?\b(?! (?:season|party|parties|sales?|card|cards|shopping|weekend|lights|decorations))/gi, 'vacation (AmE’de holiday = resmî tatil)', 'warn'],
   [/\b(?:a|the|my|our|your|his|her|their|new|small|rented) flats?\b(?! (?:tire|screen|fee|rate|surface|shoes?))/gi, 'apartment', 'warn'],
   [/\bautumn\b/gi, 'fall', 'warn'],
   [/\btimetables?\b/gi, 'schedule', 'warn'],

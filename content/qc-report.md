@@ -7,5 +7,5 @@
 
 ## Uyarılar
 
-- week 2 US-English — BrE "holiday" → vacation (AmE’de holiday = resmî tatil) — "national holiday"
+- week 2 US-English — BrE "holiday" → vacation (AmE’de holiday = resmî tatil) — "Which holiday was it?"
 - week 20 US-English — BrE "shop" → store — "By the time I got to the shop, my car ==had already been fixed==."
