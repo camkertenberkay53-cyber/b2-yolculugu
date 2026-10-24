@@ -1,8 +1,8 @@
 # İçerik kalite kontrol raporu
 
-- Haftalar: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25
-- Kelime: 2404
-- Sınav: level-a2, level-b1, placement
+- Haftalar: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26
+- Kelime: 2504
+- Sınav: level-a2, level-b1, level-b2, placement
 - Hata: 0, Uyarı: 3
 
 ## Uyarılar
