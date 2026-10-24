@@ -2,3 +2,4 @@
 # Etiketler bir kez atanır; mevcut etiket asla taşınmaz veya silinmez.
 v0.1-iskelet e1954d4
 v0.2-moduller 0e4e5cc
+v0.3-icerik 2cf054d
