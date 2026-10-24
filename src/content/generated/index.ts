@@ -3,8 +3,27 @@ import type { Exam, WeekContent } from '../types';
 
 export const weekLoaders: Record<number, () => WeekContent> = {
   1: () => require('./weeks/w01.json'),
+  2: () => require('./weeks/w02.json'),
+  3: () => require('./weeks/w03.json'),
+  4: () => require('./weeks/w04.json'),
+  5: () => require('./weeks/w05.json'),
+  6: () => require('./weeks/w06.json'),
+  7: () => require('./weeks/w07.json'),
+  8: () => require('./weeks/w08.json'),
+  9: () => require('./weeks/w09.json'),
+  10: () => require('./weeks/w10.json'),
+  11: () => require('./weeks/w11.json'),
+  12: () => require('./weeks/w12.json'),
+  13: () => require('./weeks/w13.json'),
+  14: () => require('./weeks/w14.json'),
+  15: () => require('./weeks/w15.json'),
+  16: () => require('./weeks/w16.json'),
+  17: () => require('./weeks/w17.json'),
+  18: () => require('./weeks/w18.json'),
 };
 
 export const examLoaders: Record<string, () => Exam> = {
+  'level-a2': () => require('./exams/level-a2.json'),
+  'level-b1': () => require('./exams/level-b1.json'),
   'placement': () => require('./exams/placement.json'),
 };

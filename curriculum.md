@@ -46,15 +46,26 @@ birebir aynı tutulur.
 
 **Çekirdek ders (≈ 60 dk, her gün zorunlu)** — sırası sabittir:
 
-1. **Kelime (15 dk):** günün 15–17 yeni kelimesi (kart → eşleştirme → boşluk doldurma →
-   dinleyip yazma) + SM-2 aralıklı tekrar kartları (çekirdekte en fazla 40 tekrar kartı;
+1. **Kelime (15 dk):** günün 15–17 yeni kelimesi önce **bağlam içinde** (kısa diyalog
+   veya metin) verilir; sonra her kelime tek tek işlenir (anlam, kullanım, kalıplar,
+   karıştırılan kelimeler, Amerikan telaffuzu + IPA) → eşleştirme → boşluk doldurma →
+   dinleyip yazma + SM-2 aralıklı tekrar kartları (çekirdekte en fazla 40 tekrar kartı;
    fazlası *Tekrar Turu* ek bloğuna aktarılır).
-2. **Gramer (15 dk):** haftanın gramer konusunun o güne düşen bölümü (Türkçe anlatım) +
-   8 alıştırma (son 2 tanesi önceki haftalardan kümülatif tekrar).
-3. **Okuma / Dinleme (15 dk):** 1., 3., 5. günler **okuma**; 2., 4., 6. günler **dinleme**
-   (metin cihazda sesli okunur, normal/yavaş hız). Metin haftanın temasında, haftanın
-   gramerini ve kelimelerini içerir. 4–6 anlama sorusu (+ dinlemede dikte).
-4. **Yazma / Konuşma (15 dk):** 1., 3., 5. günler **yazma**; 2., 4., 6. günler **konuşma**.
+2. **Gramer (15 dk + anlatım):** haftanın gramer konusunun o güne düşen bölümü önce bir
+   öğretmen gibi **ayrıntılı anlatılır** (bkz. 2.3, okuma süresi 10–15 dk), sonra en az
+   8 alıştırma (+2 kümülatif tekrar) yapılır.
+3. **Okuma / Dinleme (15 dk):** önce kısa bir **strateji dersi** (skimming, scanning,
+   bağlamdan anlam çıkarma, tahmin, not alma…). 1., 3., 5. günler **okuma**; 2., 4., 6.
+   günler **dinleme** (metin cihazda en-US sesle okunur, normal/yavaş hız). Metin haftanın
+   temasında, haftanın gramerini ve kelimelerini içerir. 4–6 anlama sorusu (+ dinlemede dikte).
+4. **Yazma / Konuşma (15 dk):** 1., 3., 5. günler **yazma** (önce metin türünün yapısı,
+   kalıp cümleler, bağlaçlar ve açıklamalı örnek metin analizi); 2., 4., 6. günler
+   **konuşma** (önce telaffuz dersi: th, w/v, uzun/kısa ünlüler, vurgu ve tonlama; dinle-tekrar
+   et; günlük kalıplar).
+
+**Ders akışı:** Konu Anlatımı → Örnekler → Mini kontrol → Alıştırmalar → Gün sonu özeti.
+Öğrenci anlatımı atlayıp doğrudan alıştırmaya geçebilir, ama uygulama önce anlatımı önerir.
+Yanlış cevaplanan alıştırmada ilgili anlatım bölümüne **"Konuya dön"** bağlantısı çıkar.
 
 **Ek bloklar (çekirdek bittikten sonra açılır, her biri 20–30 dk, isteğe bağlı):**
 
@@ -73,7 +84,36 @@ alıştırması, 12 ek okuma/dinleme metni, 6 ek yazma ve 6 ek konuşma görevi.
 (kelime, gramer, okuma, dinleme bölümleri; önceki haftalardan %20 kümülatif soru).
 4., 16. ve 26. haftaların 7. günü haftalık test yerine **seviye sınavı** yapılır.
 
-### 2.2 İlerleme kuralları
+### 2.2 Gramer konu anlatımı (her gün, 10 zorunlu bölüm)
+
+Her gramer bölümü ekran ekran (her bölüm bir ekran) şu sırayla anlatılır; aralara 2–3
+soruluk **"Anladın mı?"** kutuları yerleştirilir:
+
+1. **Giriş:** konunun gerçek hayatta nerede karşımıza çıktığı (bir durum/sahne).
+2. **Ne zaman kullanılır:** her kullanım ayrı başlık altında, her biri en az 2 örnekle.
+3. **Yapı tabloları:** olumlu / olumsuz / soru / kısa cevap, tüm şahıslar.
+4. **Türkçe ile karşılaştırma:** Türkçe düşününce nerede yanılırız?
+5. **Türklerin sık yaptığı hatalar:** ✗ yanlış / ✓ doğru kutuları (en az 5).
+6. **İpuçları:** signal words, istisnalar, düzensiz durumlar.
+7. **Bol örnek cümle:** her biri Türkçe çevirili ve sesli dinlenebilir (en az 12).
+8. **Mini kontroller:** bölümler arasında en az 2 kutu, her birinde 2–3 soru.
+9. **Özet kartı:** tek dokunuşla Notlarım'a kaydedilir.
+10. **Benzer konularla farkı:** karıştırılan konularla karşılaştırma.
+
+Her anlatımın tahmini okuma süresi en az 10 dakikadır; kalite kontrol scripti 10 bölümün
+varlığını, örnek sayılarını ve okuma süresini denetler. Bütün dersler **Ders Kitabı**
+modülünden (seviye → hafta → konu, arama, yer imleri, kaldığın yerden devam) her zaman
+tekrar okunabilir.
+
+### 2.3 Dil standardı: Amerikan İngilizcesi
+
+Uygulamanın tamamında **Amerikan İngilizcesi** kullanılır: yazım (color, center, organize,
+traveled), kelime seçimi (apartment, vacation, cell phone, movie, fall), kullanım
+(on the weekend, in the hospital, Mr./Mrs.), IPA gösterimi (/ɡoʊ/, /hɑːt/, /bɝːd/) ve
+sesli okuma (en-US ses). Kalite kontrol scripti İngiliz yazım/kelime/IPA kullanımlarını
+hata olarak raporlar.
+
+### 2.4 İlerleme kuralları
 
 - Program her zaman **1. haftanın 1. gününden** başlar (seviye tespit sınavı başlangıç
   noktasını değiştirmez, yalnızca zayıf alanları işaretler).
@@ -153,7 +193,7 @@ Gösterim: **Gramer** | Tema → gün gün gramer bölümleri, tema alt başlık
 #### Hafta 5 — Comparatives/superlatives, as…as | Şehirler, ulaşım
 - G1: Comparative (-er, more, yazım kuralları), than
 - G2: Superlative (the -est, the most), in/of
-- G3: Düzensizler (good-better-best, bad-worse-worst, far-further)
+- G3: Düzensizler (good-better-best, bad-worse-worst, far-farther/further)
 - G4: as … as / not as … as
 - G5: much/a lot/a bit + comparative; the same as, different from
 - G6: Karşılaştırmalı anlatım: şehirler ve ulaşım türleri
@@ -408,7 +448,7 @@ Gösterim: **Gramer** | Tema → gün gün gramer bölümleri, tema alt başlık
 - G1: verb + to-infinitive (agree, refuse, promise, offer, threaten)
 - G2: verb + object + to-infinitive (advise, remind, warn, persuade)
 - G3: verb + -ing (deny, admit, suggest, recommend)
-- G4: verb + preposition + -ing (apologise for, accuse of, insist on)
+- G4: verb + preposition + -ing (apologize for, accuse of, insist on)
 - G5: suggest/recommend + that; reporting verbs ile özetleme
 - G6: Resmî ve yarı resmî e-posta dili
 - Tema: iş yazışmaları, toplantılar, müzakere, şikâyetler, özür ve teklif
@@ -455,7 +495,9 @@ Gösterim: **Gramer** | Tema → gün gün gramer bölümleri, tema alt başlık
   kelimeler bant başına en fazla %10).
 - B1'den itibaren her hafta phrasal verb ve kalıp ifadeler eklenir (haftada en az 8).
 - **Kelime kartı:** İngilizce kelime, Türkçe anlam, kelime türü, CEFR seviyesi,
-  örnek cümle + Türkçe çevirisi, kelime ailesi, sık collocation'lar, telaffuz butonu.
+  Amerikan IPA, örnek cümle + Türkçe çevirisi, kelime ailesi, sık collocation'lar/kalıplar,
+  kullanım notu, karıştırılan kelimeler (make/do, say/tell…), telaffuz ipucu ve butonu.
+- **Bağlam:** her günün kelimeleri önce kısa bir diyalog veya metin içinde verilir.
 - **SM-2:** Bilmiyorum (q=1) / Zor (q=3) / Kolay (q=5).
 
 ## 5. Egzersiz türleri

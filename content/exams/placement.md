@@ -20,7 +20,7 @@ mcq#g01.2 | ___ you like Italian food? | *Do / Does / Are | "you" ile Present Si
 mcq#g01.4 | Look! It ___. | *is raining / rains / rain | "Look!" şu an olanı gösterir: Present Continuous.
 mcq#g01.6 | I ___ the answer now. | *know / am knowing / knowing | "know" durum fiilidir; Continuous almaz.
 mcq#g02.3 | Last summer we ___ to Antalya. | *went / go / goed | "Last summer" geçmiş zaman; go'nun geçmişi went.
-mcq#g02.4 | ___ you see the film last night? | *Did / Do / Were | Past Simple sorusu Did ile kurulur.
+mcq#g02.4 | ___ you see the movie last night? | *Did / Do / Were | Past Simple sorusu Did ile kurulur.
 mcq#g02.1 | They ___ at home yesterday evening. | *were / was / are | "They" ile be fiilinin geçmişi were.
 mcq#g03.1 | Look at those black clouds! It ___ rain. | *is going to / will / goes to | Kanıta dayalı tahmin (bulutlar) going to ile yapılır.
 mcq#g03.3 | "The phone is ringing." — "I ___ answer it." | *'ll / 'm going to / answer | Anlık karar will ile ifade edilir.
@@ -44,7 +44,7 @@ mcq#r01 | What does Arzu miss about the village? | *the fresh air / her job / th
 --- listening | Weekend Plans
 Hi Melis, it's Jale. Are you free this Saturday? Kerem and I are going to the new museum in the morning. It opens at ten, and tickets are cheaper before twelve. After that, we want to have lunch at the fish restaurant near the river. The weather is going to be sunny, so we can sit outside. Call me back before Friday evening, OK? Bye!
 --- questions
-mcq#l01 | Where are Jale and Kerem going on Saturday morning? | *to a museum / to the cinema / to the beach | Jale "we are going to the new museum in the morning" diyor.
+mcq#l01 | Where are Jale and Kerem going on Saturday morning? | *to a museum / to the movie theater / to the beach | Jale "we are going to the new museum in the morning" diyor.
 mcq#l01 | Why do they want to go before twelve? | *Tickets are cheaper. / It is less crowded. / The museum closes at twelve. | Metinde "tickets are cheaper before twelve" deniyor.
 tf#l01 | They are going to have lunch at a fish restaurant. | T | Jale "we want to have lunch at the fish restaurant" diyor.
 mcq#l01 | What will the weather be like? | *sunny / rainy / cold | "The weather is going to be sunny" yazıyor; güneşli olacak.

@@ -388,7 +388,7 @@ export interface Note {
   title: string;
   body: string;
   tags: string[];
-  linkKind: 'word' | 'grammar' | null;
+  linkKind: 'word' | 'grammar' | 'lesson' | null;
   linkId: string | null;
   created: string;
   updated: string;
@@ -427,7 +427,7 @@ export async function getNote(id: number): Promise<Note | null> {
   return r ? toNote(r) : null;
 }
 
-export async function notesFor(kind: 'word' | 'grammar', id: string): Promise<Note[]> {
+export async function notesFor(kind: 'word' | 'grammar' | 'lesson', id: string): Promise<Note[]> {
   const db = await getDb();
   return (await db.getAllAsync<NoteRow>('SELECT * FROM notes WHERE link_kind = ? AND link_id = ? ORDER BY updated DESC', kind, id)).map(toNote);
 }
@@ -523,4 +523,64 @@ export async function counts(): Promise<{ words: number; writings: number; tests
 export async function secondsForWeek(week: number): Promise<number> {
   const db = await getDb();
   return (await db.getFirstAsync<{ s: number | null }>('SELECT SUM(seconds) AS s FROM sessions WHERE week = ?', week))?.s ?? 0;
+}
+
+export async function sessionsForDay(week: number, day: number): Promise<number> {
+  const db = await getDb();
+  return (await db.getFirstAsync<{ s: number | null }>('SELECT SUM(seconds) AS s FROM sessions WHERE week = ? AND day = ?', week, day))?.s ?? 0;
+}
+
+/** First-try results of the core blocks on the date the day was completed. */
+export async function recentAttempts(week: number, day: number): Promise<{ correct: number; total: number }> {
+  const db = await getDb();
+  const done = await db.getFirstAsync<{ date: string }>('SELECT date FROM completions WHERE week = ? AND day = ?', week, day);
+  const date = done?.date ?? todayStr();
+  const r = await db.getFirstAsync<{ c: number | null; t: number }>("SELECT SUM(correct) AS c, COUNT(*) AS t FROM attempts WHERE date = ? AND source = 'core'", date);
+  return { correct: r?.c ?? 0, total: r?.t ?? 0 };
+}
+
+// ---------- Ders Kitabı (bookmarks, reading position) ----------
+
+export interface Bookmark {
+  lessonId: string;
+  section: string;
+  date: string;
+}
+
+export interface BookPosition {
+  lessonId: string;
+  section: string;
+}
+
+export async function bookmarks(): Promise<Bookmark[]> {
+  return getKv<Bookmark[]>('book.bookmarks', []);
+}
+
+export async function toggleBookmark(lessonId: string, section: string): Promise<boolean> {
+  const list = await bookmarks();
+  const i = list.findIndex((b) => b.lessonId === lessonId && b.section === section);
+  if (i >= 0) list.splice(i, 1);
+  else list.unshift({ lessonId, section, date: todayStr() });
+  await setKv('book.bookmarks', list);
+  return i < 0;
+}
+
+export async function lastPosition(): Promise<BookPosition | null> {
+  return getKv<BookPosition | null>('book.last', null);
+}
+
+/** Remembers where the learner is and how far each lesson has been read (section index). */
+export async function savePosition(lessonId: string, section: string, index: number) {
+  const read = await getKv<Record<string, number>>('book.read', {});
+  const prev = await lastPosition();
+  if (prev?.lessonId === lessonId && prev.section === section && (read[lessonId] ?? -1) >= index) return;
+  if ((read[lessonId] ?? -1) < index) {
+    read[lessonId] = index;
+    await setKv('book.read', read);
+  }
+  await setKv('book.last', { lessonId, section });
+}
+
+export async function readProgress(): Promise<Record<string, number>> {
+  return getKv<Record<string, number>>('book.read', {});
 }

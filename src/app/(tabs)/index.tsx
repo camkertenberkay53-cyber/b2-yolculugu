@@ -1,12 +1,12 @@
 // "Bugün": today's core lesson, streak, extra blocks, locks and fast progress.
-import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect, type Href } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Ring } from '@/components/Ring';
 import { Button, Card, Icon, IconButton, Loading, Pill, ProgressBar, Row, Screen, SectionTitle, Text, type IconName } from '@/components/ui';
-import { extrasToday, getSettings, secondsToday } from '@/db/repo';
+import { extrasToday, getKv, getSettings, secondsToday, setKv } from '@/db/repo';
 import { useQuery } from '@/db/store';
 import { formatTrDate, trAcc } from '@/lib/dates';
 import type { DayRef } from '@/lib/program';
@@ -177,6 +177,19 @@ export default function Today() {
     return { plan, settings, secs, doneKinds };
   });
   const [showNext, setShowNext] = useState(false);
+  const [lastDay, setLastDay] = useState<DayRef | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      void (async () => {
+        const pending = await getKv<DayRef | null>('summary.pending', null);
+        setLastDay(await getKv<DayRef | null>('summary.last', null));
+        if (pending) {
+          await setKv('summary.pending', null);
+          router.push({ pathname: '/summary', params: { week: String(pending.week), day: String(pending.day) } });
+        }
+      })();
+    }, []),
+  );
   if (!data) return <Loading />;
   const { plan, settings, secs, doneKinds } = data;
   const day = plan.day;
@@ -307,6 +320,14 @@ export default function Today() {
           <Text v="small" muted>
             Aralıklı tekrarın düzeni bozulmasın diye yeni gün yarın açılacak. Bu arada ek bloklarla devam edebilirsin.
           </Text>
+          {lastDay ? (
+            <Button
+              title="Gün sonu özeti"
+              kind="ghost"
+              icon="sparkles"
+              onPress={() => router.push({ pathname: '/summary', params: { week: String(lastDay.week), day: String(lastDay.day) } })}
+            />
+          ) : null}
         </Card>
       )}
 
@@ -317,6 +338,14 @@ export default function Today() {
             <Text v="small" muted>
               İstersen ek bloklarla devam et ya da bir sonraki günü şimdi aç (günde en fazla 1 gün ileri gidilebilir).
             </Text>
+            {lastDay ? (
+              <Button
+                title="Gün sonu özeti"
+                kind="ghost"
+                icon="sparkles"
+                onPress={() => router.push({ pathname: '/summary', params: { week: String(lastDay.week), day: String(lastDay.day) } })}
+              />
+            ) : null}
             <Button title={plan.isTest ? 'Sınav gününü şimdi aç' : `Gün ${trAcc(day.day)} şimdi aç`} kind="secondary" icon="play-forward" onPress={() => setShowNext(true)} />
           </Card>
         </Animated.View>

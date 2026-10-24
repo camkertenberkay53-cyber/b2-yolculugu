@@ -1,11 +1,11 @@
 // Compiles /content/*.md into src/content/generated/*.json (+ a lazy index).
 // Usage: npm run content:build
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Exam, WeekContent, Word } from '../../src/content/types';
 import { loadCurriculum, ROOT } from './curriculum';
-import { pad2, parseExam, parseWeek } from './parse';
+import { pad2, ParseError, parseExam, parseWeek } from './parse';
 
 export interface Compiled {
   weeks: WeekContent[];
@@ -13,20 +13,57 @@ export interface Compiled {
   exams: Exam[];
 }
 
-export function compile(): Compiled {
+/** A week is one file (wNN.md) or a folder (wNN/*.md, concatenated in name order). */
+function readWeekSource(path: string): { src: string; locate: (line: number) => string } {
+  if (!statSync(path).isDirectory()) return { src: readFileSync(path, 'utf8'), locate: (n) => `${path}:${n}` };
+  const files = readdirSync(path)
+    .filter((x) => x.endsWith('.md'))
+    .sort();
+  const starts: { name: string; start: number }[] = [];
+  let line = 1;
+  const parts = files.map((x) => {
+    const t = readFileSync(join(path, x), 'utf8').replace(/\n$/, '');
+    starts.push({ name: x, start: line });
+    line += t.split('\n').length;
+    return t;
+  });
+  return {
+    src: parts.join('\n'),
+    locate: (n) => {
+      const f = [...starts].reverse().find((s) => s.start <= n) ?? starts[0];
+      return `${join(path, f.name)}:${n - f.start + 1}`;
+    },
+  };
+}
+
+/**
+ * Compiles content/weeks. `drafts` (folders like content/drafts/w05) are compiled as
+ * if they were in content/weeks — used by `npm run qc -- --draft content/drafts/w05`.
+ */
+export function compile(drafts: string[] = []): Compiled {
   const curriculum = loadCurriculum();
   const weeksDir = join(ROOT, 'content', 'weeks');
   const weeks: WeekContent[] = [];
   const words: Word[] = [];
-  for (const f of readdirSync(weeksDir).filter((x) => /^w\d\d\.md$/.test(x)).sort()) {
-    const n = Number(f.slice(1, 3));
+  const entries = new Map<number, string>();
+  for (const f of readdirSync(weeksDir).filter((x) => /^w\d\d(\.md)?$/.test(x))) entries.set(Number(f.slice(1, 3)), join(weeksDir, f));
+  for (const d of drafts) {
+    const m = /w(\d\d)(\.md)?\/?$/.exec(d);
+    if (!m) throw new Error(`draft "${d}" must be a wNN folder or wNN.md file`);
+    entries.set(Number(m[1]), d.startsWith('/') ? d : join(ROOT, d));
+  }
+  for (const [n, path] of [...entries].sort((a, b) => a[0] - b[0])) {
+    const f = path.split('/').pop()!;
     const c = curriculum[n - 1];
     if (!c) throw new Error(`${f}: no such week in curriculum.md`);
-    const parsed = parseWeek(`content/weeks/${f}`, readFileSync(join(weeksDir, f), 'utf8'), {
-      band: c.band,
-      grammarTitle: c.grammar,
-      theme: c.theme,
-    });
+    const source = readWeekSource(path);
+    let parsed;
+    try {
+      parsed = parseWeek(`content/weeks/${f}`, source.src, { band: c.band, grammarTitle: c.grammar, theme: c.theme });
+    } catch (e) {
+      if (e instanceof ParseError) throw new Error(`${source.locate(e.line).replace(ROOT + '/', '')}: ${e.message.replace(/^[^:]+:\d+: /, '')}`);
+      throw e;
+    }
     if (parsed.week.week !== n) throw new Error(`${f}: header says week ${parsed.week.week}`);
     weeks.push(parsed.week);
     words.push(...parsed.words);

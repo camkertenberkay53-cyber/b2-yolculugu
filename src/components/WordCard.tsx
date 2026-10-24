@@ -26,7 +26,10 @@ export function WordDetails({ word, compact }: { word: Word; compact?: boolean }
       <Row style={{ justifyContent: 'space-between' }}>
         <View style={{ flex: 1, gap: 4 }}>
           <Text v="h1">{word.en}</Text>
-          <Row>
+          <Row style={{ flexWrap: 'wrap' }}>
+            <Text v="small" color={c.primary}>
+              {word.ipa}
+            </Text>
             <Text v="small" muted>
               {POS_TR[word.pos]}
             </Text>
@@ -52,6 +55,14 @@ export function WordDetails({ word, compact }: { word: Word; compact?: boolean }
           {word.exTr}
         </Text>
       </View>
+      {!compact && (
+        <View style={{ gap: 4 }}>
+          <Text v="label" muted>
+            Kullanım
+          </Text>
+          <Text v="body">{word.note}</Text>
+        </View>
+      )}
       {!compact && word.family.length > 0 && (
         <View style={{ gap: 4 }}>
           <Text v="label" muted>
@@ -70,6 +81,22 @@ export function WordDetails({ word, compact }: { word: Word; compact?: boolean }
               <Text v="body">• {x}</Text>
             </Pressable>
           ))}
+        </View>
+      )}
+      {!compact && word.confuse ? (
+        <View style={{ backgroundColor: c.warningSoft, borderRadius: radius.md, padding: space.md, gap: 4 }}>
+          <Text v="smallStrong" color={c.warning}>
+            ⚠ Karıştırma
+          </Text>
+          <Text v="small">{word.confuse}</Text>
+        </View>
+      ) : null}
+      {!compact && (
+        <View style={{ backgroundColor: c.primarySoft, borderRadius: radius.md, padding: space.md, gap: 4 }}>
+          <Text v="smallStrong" color={c.primary}>
+            🗣 Telaffuz ipucu · {word.ipa}
+          </Text>
+          <Text v="small">{word.say}</Text>
         </View>
       )}
     </View>

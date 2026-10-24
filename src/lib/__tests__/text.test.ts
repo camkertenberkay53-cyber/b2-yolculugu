@@ -34,3 +34,8 @@ test('Turkish accusative suffix for numbers', () => {
   expect([1, 2, 3, 4, 5, 6, 7].map(trAcc)).toEqual(["1'i", "2'yi", "3'ü", "4'ü", "5'i", "6'yı", "7'yi"]);
   expect(trAcc(10)).toBe("10'u");
 });
+
+test('lemma candidates for British double-l forms', () => {
+  expect(lemmaCandidates('travelled')).toContain('travel');
+  expect(lemmaCandidates('cancelling')).toContain('cancel');
+});

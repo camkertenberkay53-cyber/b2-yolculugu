@@ -1,12 +1,12 @@
 // Grammar block. mode=core (week, day) · mode=topic (topic) · mode=weak [topic]
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { ExerciseRunner, type RunStats } from '@/components/exercises/ExerciseRunner';
-import { RichText } from '@/components/RichText';
+import { LessonView } from '@/components/LessonView';
 import { SessionShell } from '@/components/SessionShell';
-import { Button, Card, EmptyState, Loading, Pill, Text } from '@/components/ui';
+import { Button, Card, EmptyState, Loading, Row, Text } from '@/components/ui';
 import type { Exercise, GrammarPart } from '@/content/types';
 import { getHistory, getSettings, logExtra, markRemedialDone, topicStats } from '@/db/repo';
 import { pickCumulative } from '@/lib/cumulative';
@@ -109,12 +109,35 @@ export default function GrammarSession() {
   return (
     <SessionShell title={plan.title} subtitle={plan.subtitle} onActivity={timer.tick} confirmClose={stage !== 'done'}>
       {stage === 'explain' && plan.part && (
-        <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 80 }}>
-          <Pill label={`Bölüm ${plan.part.part}/6`} fg={c.primary} bg={c.primarySoft} />
-          <Text v="h1">{plan.part.title}</Text>
-          <RichText source={plan.part.body} />
-          <Button title={mode === 'core' ? `Alıştırmalara geç (${plan.exercises.length})` : 'Pratiğe başla'} icon="arrow-forward" onPress={() => setStage('practice')} />
-        </ScrollView>
+        <LessonView
+          lesson={plan.part.lesson}
+          onActivity={timer.tick}
+          finishLabel={`Alıştırmalara geç (${plan.exercises.length})`}
+          onFinish={() => setStage('practice')}
+          topNote={
+            <Card tone="primary" style={{ marginBottom: space.lg, gap: space.sm }}>
+              <Text v="smallStrong" color={c.primary}>
+                Ders akışı: Konu anlatımı → Örnekler → Mini kontrol → Alıştırmalar → Gün sonu özeti
+              </Text>
+              <Text v="small">
+                Önerimiz: Alıştırmalardan önce anlatımı sonuna kadar oku ({plan.part.lesson.sections.length} ekran, yaklaşık 12–15 dk).
+              </Text>
+              <Row>
+                <Button
+                  title="Anlatımı atla"
+                  kind="ghost"
+                  small
+                  onPress={() =>
+                    Alert.alert('Anlatımı atlamak istiyor musun?', 'Konuyu biliyorsan doğrudan alıştırmalara geçebilirsin. Yanlış yaptığın sorularda “Konuya dön” bağlantısıyla ilgili bölüme dönebilirsin.', [
+                      { text: 'Anlatımı oku', style: 'cancel' },
+                      { text: 'Alıştırmalara geç', onPress: () => setStage('practice') },
+                    ])
+                  }
+                />
+              </Row>
+            </Card>
+          }
+        />
       )}
       {stage === 'practice' &&
         (plan.exercises.length ? (

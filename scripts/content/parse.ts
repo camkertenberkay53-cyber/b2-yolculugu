@@ -6,12 +6,17 @@ import type {
   ExamSection,
   Exercise,
   GrammarPart,
+  Lesson,
+  LessonKind,
+  LessonSection,
   Passage,
+  SectionKind,
   Pos,
   Skill,
   SpeakingKind,
   SpeakingTask,
   WeekContent,
+  VocabContext,
   Word,
   WritingKind,
   WritingTask,
@@ -86,7 +91,7 @@ function sections(file: string, src: string): { header: Line | null; secs: Secti
     const n = i + 1;
     const text = raw.replace(/\s+$/, '');
     if (text.startsWith('//')) return;
-    if (text.startsWith('@')) {
+    if (/^@(week|exam)\b/.test(text)) {
       header = { n, text };
       return;
     }
@@ -146,23 +151,135 @@ function starred(file: string, n: number, s: string): { options: string[]; answe
 }
 
 export function parseWordLine(file: string, l: Line, week: number, day: number): Word {
-  const f = fields(file, l, 8);
-  const [en, tr, pos, level, ex, exTr, family, coll] = f;
+  const f = fields(file, l, 12);
+  const [en, tr, pos, level, ex, exTr, family, coll, ipa, note, confuse, say] = f;
   if (!POS.includes(pos as Pos)) throw new ParseError(file, l.n, `unknown pos "${pos}"`);
   if (!CEFR.includes(level as Cefr)) throw new ParseError(file, l.n, `unknown level "${level}"`);
+  if (!/^\/.+\/$/.test(ipa)) throw new ParseError(file, l.n, `ipa must look like /.../ (got "${ipa}")`);
   return {
     id: wordId(en, pos as Pos),
     en,
     tr,
     pos: pos as Pos,
     level: level as Cefr,
+    ipa,
     ex,
     exTr,
     family: listItems(family),
     coll: listItems(coll),
+    note,
+    ...(confuse !== '-' ? { confuse } : {}),
+    say,
     week,
     day,
   };
+}
+
+const SECTION_KINDS: SectionKind[] = [
+  'intro', 'use', 'form', 'turkish', 'mistakes', 'tips', 'examples', 'check', 'summary', 'contrast',
+  'strategy', 'structure', 'phrases', 'linkers', 'analysis', 'sound', 'drill', 'note',
+];
+
+export const SECTION_TITLES: Record<SectionKind, string> = {
+  intro: 'Giriş',
+  use: 'Ne zaman kullanılır?',
+  form: 'Yapı',
+  turkish: 'Türkçe ile karşılaştırma',
+  mistakes: 'Sık yapılan hatalar',
+  tips: 'İpuçları ve istisnalar',
+  examples: 'Örnek cümleler',
+  check: 'Anladın mı?',
+  summary: 'Özet kartı',
+  contrast: 'Benzer konularla farkı',
+  strategy: 'Strateji',
+  structure: 'Metnin yapısı',
+  phrases: 'Kalıp cümleler',
+  linkers: 'Bağlaçlar',
+  analysis: 'Örnek metin analizi',
+  sound: 'Telaffuz',
+  drill: 'Dinle ve tekrar et',
+  note: 'Not',
+};
+
+const CHECK_TYPES = new Set(['mcq', 'gap', 'tf']);
+
+/**
+ * Lesson body: `@kind[#id] [| Title]` lines start sections (one screen each).
+ * `@check` sections hold exercise lines; by default a wrong answer points back to
+ * the section right before the check (override with `mcq>sectionId`).
+ */
+export function parseLesson(
+  file: string,
+  lines: Line[],
+  meta: { id: string; kind: LessonKind; title: string; week: number; day: number; topic: string; line: number },
+): Lesson {
+  const sections: LessonSection[] = [];
+  const used = new Map<string, number>();
+  let cur: (LessonSection & { raw: Line[] }) | null = null;
+  const flush = () => {
+    if (!cur) return;
+    const { raw, ...sec } = cur;
+    if (sec.kind === 'check') {
+      const prev = [...sections].reverse().find((x) => x.kind !== 'check');
+      sec.checks = nonEmpty(raw).map((l, i) => {
+        const e = parseExercise(file, l, `${meta.id}-${sec.id}-${i + 1}`, meta.topic, meta.week);
+        if (!CHECK_TYPES.has(e.type)) throw new ParseError(file, l.n, `mini check cannot use "${e.type}"`);
+        if (!e.ref && prev) e.ref = prev.id;
+        return e;
+      });
+      if (!sec.checks.length) throw new ParseError(file, cur.raw[0]?.n ?? meta.line, 'empty @check section');
+    } else {
+      sec.body = raw
+        .map((l) => l.text)
+        .join('\n')
+        .replace(/^\n+|\n+$/g, '');
+      if (!sec.body) throw new ParseError(file, meta.line, `section @${sec.id} is empty`);
+    }
+    sections.push(sec);
+    cur = null;
+  };
+  for (const l of lines) {
+    const m = /^@([a-z]+)(?:#([a-z0-9-]+))?\s*(?:\|\s*(.+))?$/.exec(l.text);
+    if (m) {
+      flush();
+      const kind = m[1] as SectionKind;
+      if (!SECTION_KINDS.includes(kind)) throw new ParseError(file, l.n, `unknown lesson section "@${m[1]}"`);
+      let id = m[2] ?? kind;
+      if (!m[2]) {
+        const k = (used.get(kind) ?? 0) + 1;
+        used.set(kind, k);
+        if (k > 1) id = `${kind}-${k}`;
+      }
+      if (sections.some((x) => x.id === id)) throw new ParseError(file, l.n, `duplicate section id "${id}"`);
+      cur = { id, kind, title: m[3]?.trim() || SECTION_TITLES[kind], body: '', checks: [], raw: [] };
+      continue;
+    }
+    if (!cur) {
+      if (l.text.trim()) throw new ParseError(file, l.n, 'lesson text before the first @section');
+      continue;
+    }
+    cur.raw.push(l);
+  }
+  flush();
+  if (!sections.length) throw new ParseError(file, meta.line, 'lesson has no sections');
+  for (const s of sections)
+    for (const e of s.checks)
+      if (e.ref && !sections.some((x) => x.id === e.ref)) throw new ParseError(file, meta.line, `${e.id}: ref "${e.ref}" is not a section`);
+  return { id: meta.id, kind: meta.kind, title: meta.title, week: meta.week, day: meta.day, sections };
+}
+
+/** `Speaker: English — Türkçe` or `English — Türkçe` per line. */
+function parseContext(file: string, b: Block): VocabContext {
+  const title = b.args[0];
+  if (!title) throw new ParseError(file, b.line, 'context needs a title');
+  const lines = nonEmpty(b.body).map((l) => {
+    const parts = l.text.split(' — ');
+    if (parts.length !== 2) throw new ParseError(file, l.n, 'context line must be "English — Türkçe"');
+    const sm = /^([A-Z][A-Za-z .']{0,18}):\s+(.+)$/.exec(parts[0].trim());
+    return sm ? { speaker: sm[1], en: sm[2].trim(), tr: parts[1].trim() } : { en: parts[0].trim(), tr: parts[1].trim() };
+  });
+  if (lines.length < 4) throw new ParseError(file, b.line, 'context needs at least 4 lines');
+  return { title, lines };
 }
 
 /**
@@ -171,7 +288,7 @@ export function parseWordLine(file: string, l: Line, week: number, day: number):
  */
 export function parseExercise(file: string, l: Line, id: string, defaultTopic: string, week: number): Exercise {
   const head = l.text.split('|')[0].trim();
-  const hm = /^([a-z]+)(?:@(\d))?(?:#([a-z]\d\d(?:\.\d)?))?$/.exec(head);
+  const hm = /^([a-z]+)(?:@(\d))?(?:#([a-z]\d\d(?:\.\d)?))?(?:>([a-z0-9-]+))?$/.exec(head);
   if (!hm) throw new ParseError(file, l.n, `bad exercise head "${head}"`);
   const type = hm[1];
   let topic = defaultTopic;
@@ -179,6 +296,12 @@ export function parseExercise(file: string, l: Line, id: string, defaultTopic: s
   if (hm[3]) topic = hm[3];
   const rest = l.text.slice(l.text.indexOf('|') + 1);
   const line: Line = { n: l.n, text: rest };
+  const e = exerciseBody(file, l, line, type, id, topic);
+  if (hm[4]) e.ref = hm[4];
+  return e;
+}
+
+function exerciseBody(file: string, l: Line, line: Line, type: string, id: string, topic: string): Exercise {
   switch (type) {
     case 'mcq': {
       const [q, opts, exp] = fields(file, line, 3);
@@ -354,13 +477,6 @@ function passageAt(
   return { passage: { id, mode, title, text, questions, week }, next };
 }
 
-function grammarBody(lines: Line[]): string {
-  return lines
-    .map((l) => l.text)
-    .join('\n')
-    .replace(/^\n+|\n+$/g, '');
-}
-
 function testSections(file: string, secs: Section[], prefix: string, week: number): ExamSection[] {
   return secs.map((s, si) => {
     const [skill, title] = s.args;
@@ -415,7 +531,10 @@ export function parseWeek(file: string, src: string, meta: { band: WeekContent['
       const P = `w${W}d${day}`;
       let grammar: DayContent['grammar'] | null = null;
       let passage: Passage | null = null;
+      let strategy: Lesson | null = null;
+      let context: VocabContext | null = null;
       let output: DayContent['output'] | null = null;
+      let skillLesson: Lesson | null = null;
       const dayWords: Word[] = [];
       for (let i = 0; i < s.blocks.length; ) {
         const b = s.blocks[i];
@@ -424,15 +543,38 @@ export function parseWeek(file: string, src: string, meta: { band: WeekContent['
             for (const l of nonEmpty(b.body)) dayWords.push(parseWordLine(file, l, week, day));
             i++;
             break;
+          case 'context':
+            context = parseContext(file, b);
+            i++;
+            break;
           case 'grammar': {
             const part = Number(b.args[0]);
             if (!(part >= 1 && part <= 6)) throw new ParseError(file, b.line, 'grammar part must be 1-6');
-            const gp: GrammarPart = { id: `g${W}.${part}`, part, title: b.args[1] ?? '', body: grammarBody(b.body) };
-            if (!gp.title) throw new ParseError(file, b.line, 'grammar needs a title');
+            const title = b.args[1] ?? '';
+            if (!title) throw new ParseError(file, b.line, 'grammar needs a title');
+            const id = `g${W}.${part}`;
+            const lesson = parseLesson(file, b.body, { id, kind: 'grammar', title, week, day, topic: id, line: b.line });
+            const gp: GrammarPart = { id, part, title, lesson };
             const ex = s.blocks[i + 1];
             if (ex?.kind !== 'exercises') throw new ParseError(file, b.line, 'grammar must be followed by exercises');
-            grammar = { part: gp, exercises: exercises(file, ex.body, `${P}g`, gp.id, week) };
+            const exs = exercises(file, ex.body, `${P}g`, gp.id, week);
+            for (const e of exs)
+              if (e.ref && !lesson.sections.some((x) => x.id === e.ref)) throw new ParseError(file, ex.line, `${e.id}: ref "${e.ref}" is not a section of ${id}`);
+            grammar = { part: gp, exercises: exs };
             i += 2;
+            break;
+          }
+          case 'strategy':
+          case 'writing-lesson':
+          case 'speaking-lesson': {
+            const title = b.args[0];
+            if (!title) throw new ParseError(file, b.line, `${b.kind} needs a title`);
+            const kind: LessonKind = b.kind === 'strategy' ? 'strategy' : b.kind === 'writing-lesson' ? 'writing' : 'speaking';
+            const id = `${P}${kind === 'strategy' ? 's' : kind === 'writing' ? 'w' : 'k'}`;
+            const lesson = parseLesson(file, b.body, { id, kind, title, week, day, topic: `${kind[0]}${W}`, line: b.line });
+            if (kind === 'strategy') strategy = lesson;
+            else skillLesson = lesson;
+            i++;
             break;
           }
           case 'reading':
@@ -443,22 +585,27 @@ export function parseWeek(file: string, src: string, meta: { band: WeekContent['
             break;
           }
           case 'writing':
-            output = { type: 'writing', task: writing(file, b, `${P}w`, week) };
+            output = { type: 'writing', task: writing(file, b, `${P}w`, week), lesson: null as unknown as Lesson };
             i++;
             break;
           case 'speaking':
-            output = { type: 'speaking', task: speaking(file, b, `${P}k`, week) };
+            output = { type: 'speaking', task: speaking(file, b, `${P}k`, week), lesson: null as unknown as Lesson };
             i++;
             break;
           default:
             throw new ParseError(file, b.line, `unexpected block "${b.kind}" in DAY`);
         }
       }
+      if (!context) throw new ParseError(file, s.line, `day ${day}: missing context (words in context)`);
       if (!grammar) throw new ParseError(file, s.line, `day ${day}: missing grammar`);
+      if (!strategy) throw new ParseError(file, s.line, `day ${day}: missing strategy lesson`);
       if (!passage) throw new ParseError(file, s.line, `day ${day}: missing reading/listening`);
       if (!output) throw new ParseError(file, s.line, `day ${day}: missing writing/speaking`);
+      const lesson = skillLesson as Lesson | null;
+      if (!lesson || lesson.kind !== output.type) throw new ParseError(file, s.line, `day ${day}: missing ${output.type}-lesson`);
+      output.lesson = lesson;
       words.push(...dayWords);
-      days.push({ day, wordIds: dayWords.map((w) => w.id), grammar, passage, output });
+      days.push({ day, wordIds: dayWords.map((w) => w.id), context, grammar, strategy, passage, output });
     } else if (s.name === 'EXTRA') {
       const P = `w${W}x`;
       for (let i = 0; i < s.blocks.length; ) {

@@ -6,11 +6,12 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { ExerciseRunner, type RunStats } from '@/components/exercises/ExerciseRunner';
 import { AudioPlayer } from '@/components/AudioPlayer';
+import { LessonView } from '@/components/LessonView';
 import { SessionShell } from '@/components/SessionShell';
 import { Button, Card, Icon, Pill, Row, Text } from '@/components/ui';
 import { logExtra, markSeen } from '@/db/repo';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
-import { findPassage } from '@/services/content';
+import { findPassage, getWeek } from '@/services/content';
 import { finishBlock } from '@/services/progress';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
@@ -24,7 +25,8 @@ export default function PassageSession() {
   const week = Number(params.week ?? ref?.week ?? 0);
   const day = Number(params.day ?? 0);
   const timer = useStudyTimer(mode === 'core' ? `core-${p?.mode ?? 'reading'}` : mode === 'extra' ? 'extra-passage' : `practice-${p?.mode ?? 'reading'}`, week || undefined, day || undefined);
-  const [stage, setStage] = useState<'read' | 'questions' | 'done'>('read');
+  const strategy = mode === 'core' ? getWeek(week)?.days[day - 1]?.strategy : undefined;
+  const [stage, setStage] = useState<'lesson' | 'read' | 'questions' | 'done'>(strategy ? 'lesson' : 'read');
   const [showText, setShowText] = useState(true);
   const [stats, setStats] = useState<RunStats | null>(null);
 
@@ -65,6 +67,9 @@ export default function PassageSession() {
       subtitle={`${listening ? 'Dinleme' : 'Okuma'}${mode === 'core' ? ` · Hafta ${week} · Gün ${day}` : ''}`}
       onActivity={timer.tick}
       confirmClose={stage !== 'done'}>
+      {stage === 'lesson' && strategy && (
+        <LessonView lesson={strategy} onActivity={timer.tick} finishLabel={listening ? 'Dinlemeye geç' : 'Metne geç'} onFinish={() => setStage('read')} />
+      )}
       {stage === 'read' && (
         <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 100 }} onScroll={timer.tick} scrollEventThrottle={2000}>
           <Pill label={listening ? 'Dinleme' : 'Okuma'} fg={c.primary} bg={c.primarySoft} />

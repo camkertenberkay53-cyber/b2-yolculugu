@@ -11,13 +11,13 @@ export const PASSIVE_KINDS = ['Dizi / Film', 'Podcast', 'YouTube / Video', 'Belg
 
 export const PASSIVE_SUGGESTIONS: Record<'A2' | 'B1' | 'B2', { tip: string; items: PassiveSuggestion[] }> = {
   A2: {
-    tip: 'Önce İngilizce altyazıyla izle; anlamadığın sahneleri tekrar oynat. Kısa bölümler ve öğrenciler için hazırlanmış içerikler en verimlisidir.',
+    tip: 'Uygulama Amerikan İngilizcesi kullanıyor; dinlediklerin de Amerikan aksanlı olursa kulağın daha hızlı alışır. Önce İngilizce altyazıyla izle, anlamadığın sahneleri tekrar oynat.',
     items: [
-      { title: 'BBC Learning English – 6 Minute English', kind: 'Podcast', note: 'Kısa bölümler, yavaş ve net konuşma, kelime açıklamaları.' },
-      { title: 'VOA Learning English', kind: 'Radyo', note: 'Yavaşlatılmış haber İngilizcesi ve basit kelimeler.' },
-      { title: 'Easy English (Easy Languages)', kind: 'YouTube', note: 'Sokak röportajları, ekranda İngilizce altyazı.' },
-      { title: 'Extra English', kind: 'Dizi', note: 'Dil öğrenenler için yazılmış komedi dizisi.' },
-      { title: 'Peppa Pig / Bluey', kind: 'Dizi', note: 'Çok kısa bölümler, günlük hayat kelimeleri.' },
+      { title: 'VOA Learning English', kind: 'Radyo', note: 'Amerikan yayını; yavaşlatılmış haber dili ve basit kelimeler.' },
+      { title: 'Rachel’s English', kind: 'YouTube', note: 'Amerikan telaffuzu: sesler, vurgu ve bağlantılı konuşma.' },
+      { title: 'Speak English With Vanessa', kind: 'YouTube', note: 'Amerikan öğretmenden günlük hayat İngilizcesi.' },
+      { title: 'ESL Podcast', kind: 'Podcast', note: 'Yavaş okunan günlük diyaloglar ve açıklamaları.' },
+      { title: 'Sesame Street', kind: 'Dizi', note: 'Çok kısa bölümler, temel kelimeler, net Amerikan aksanı.' },
     ],
   },
   B1: {
@@ -25,19 +25,19 @@ export const PASSIVE_SUGGESTIONS: Record<'A2' | 'B1' | 'B2', { tip: string; item
     items: [
       { title: 'Friends', kind: 'Dizi', note: 'Günlük konuşma dili, tekrar eden durumlar.' },
       { title: 'Modern Family', kind: 'Dizi', note: 'Aile hayatı, doğal ve anlaşılır diyaloglar.' },
-      { title: 'BBC Learning English – The English We Speak', kind: 'Podcast', note: 'Günlük deyim ve kalıplar, kısa bölümler.' },
+      { title: 'The Office (US)', kind: 'Dizi', note: 'İş yeri dili ve gündelik Amerikan mizahı.' },
       { title: 'All Ears English', kind: 'Podcast', note: 'Doğal Amerikan İngilizcesi, günlük konular.' },
       { title: 'TED-Ed', kind: 'YouTube', note: 'Kısa animasyonlu dersler, net anlatım.' },
     ],
   },
   B2: {
-    tip: 'Altyazısız izlemeyi dene; sadece takıldığın yerlerde İngilizce altyazı aç. Farklı aksanlara alış.',
+    tip: 'Altyazısız izlemeyi dene; sadece takıldığın yerlerde İngilizce altyazı aç. Konuşma hızına alışmak için podcast’leri 1x hızda dinle.',
     items: [
       { title: 'TED Talks', kind: 'YouTube', note: 'Görüş ve sunum dili; B2 konuşma görevleri için ideal.' },
-      { title: 'Luke’s English Podcast', kind: 'Podcast', note: 'Uzun, doğal İngiliz İngilizcesi.' },
-      { title: 'BBC Global News Podcast', kind: 'Podcast', note: 'Gerçek haber İngilizcesi.' },
-      { title: 'The Crown', kind: 'Dizi', note: 'İngiliz aksanı, resmî dil, tarih.' },
-      { title: 'Planet Earth (David Attenborough)', kind: 'Belgesel', note: 'Zengin kelime, açık anlatım.' },
+      { title: 'Planet Money (NPR)', kind: 'Podcast', note: 'Ekonomi ve günlük hayat, anlaşılır Amerikan anlatımı.' },
+      { title: 'This American Life', kind: 'Podcast', note: 'Gerçek hikâyeler, doğal konuşma ve farklı Amerikan aksanları.' },
+      { title: 'The Daily (The New York Times)', kind: 'Podcast', note: 'Gerçek haber İngilizcesi, yaklaşık 20–30 dk.' },
+      { title: 'Cosmos: A Spacetime Odyssey', kind: 'Belgesel', note: 'Bilim kelimeleri, açık ve yavaş anlatım.' },
     ],
   },
 };

@@ -4,17 +4,18 @@ import { Pressable, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Icon, Loading, Row, Screen, Text, type IconName } from '@/components/ui';
-import { counts, getHistory } from '@/db/repo';
+import { counts, getHistory, lastPosition } from '@/db/repo';
 import { useQuery } from '@/db/store';
 import { currentDay } from '@/lib/program';
+import { lessonById } from '@/services/content';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 
 export default function Study() {
   const { c } = useTheme();
   const { data } = useQuery(async () => {
-    const [cnt, h] = await Promise.all([counts(), getHistory()]);
-    return { cnt, week: currentDay(h)?.week ?? 26 };
+    const [cnt, h, last] = await Promise.all([counts(), getHistory(), lastPosition()]);
+    return { cnt, week: currentDay(h)?.week ?? 26, last };
   });
   if (!data) return <Loading />;
   const modules: { title: string; sub: string; icon: IconName; color: string; href: Href }[] = [
@@ -33,6 +34,22 @@ export default function Study() {
       <Text v="small" muted style={{ marginBottom: space.lg }}>
         Hafta {data.week} ve öncesindeki tüm içeriklere buradan dönebilirsin.
       </Text>
+      <Pressable onPress={() => router.push('/book')} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, marginBottom: space.md })}>
+        <View style={{ backgroundColor: c.primary, borderRadius: radius.lg, padding: space.lg, gap: 6 }}>
+          <Row>
+            <Icon name="library" color={c.onPrimary} />
+            <Text v="h3" color={c.onPrimary} style={{ flex: 1 }}>
+              Ders Kitabı
+            </Text>
+            <Icon name="chevron-forward" color={c.onPrimary} />
+          </Row>
+          <Text v="small" color={c.onPrimary}>
+            {data.last && lessonById(data.last.lessonId)
+              ? `Kaldığın yer: ${lessonById(data.last.lessonId)!.lesson.title}`
+              : 'Tüm konu anlatımları: seviye → hafta → konu, arama ve yer imleri'}
+          </Text>
+        </View>
+      </Pressable>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.md }}>
         {modules.map((m, i) => (
           <Animated.View key={m.title} entering={FadeInDown.delay(i * 40)} style={{ width: '48%' }}>

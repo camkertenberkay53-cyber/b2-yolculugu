@@ -111,6 +111,9 @@ export default function SettingsScreen() {
             { label: 'Yavaş', value: 'slow' },
           ]}
         />
+        <Text v="caption" muted>
+          Uygulama Amerikan İngilizcesi öğretir; cümleler cihazın Amerikan (en-US) sesiyle okunur. Cihazında en-US ses yoksa telefonun ayarlarından “Metin okuma” bölümüne İngilizce (ABD) ses paketi ekleyebilirsin.
+        </Text>
         <Button title="Sesi dene" kind="secondary" icon="volume-high" small onPress={() => void speak('Hello! This is how English sentences will sound in the app.')} />
         {voices.length > 1 && (
           <>
