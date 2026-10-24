@@ -108,6 +108,17 @@ export function canTakeLevelExam(h: ProgramHistory, band: LevelBand, today: Date
   return st.retakeReady;
 }
 
+/**
+ * The level exam that blocks the learner right now: taken but not passed, with every
+ * program day before it done (A2/B1 gate the next band; B2 keeps the program open).
+ */
+export function pendingLevelExam(h: ProgramHistory): LevelBand | null {
+  const cur = currentDay(h);
+  if (!cur) return h.levelExams.B2?.passed ? null : 'B2';
+  const gate = gateFor(cur.week);
+  return gate && !h.levelExams[gate]?.passed ? gate : null;
+}
+
 export function weekComplete(h: ProgramHistory, week: number): boolean {
   const done = completedSet(h);
   for (let d = 1; d <= DAYS_PER_WEEK; d++) if (!done.has(dayKey({ week, day: d }))) return false;

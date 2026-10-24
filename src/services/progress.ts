@@ -27,6 +27,7 @@ import {
   isTestDay,
   levelExamFor,
   lockState,
+  pendingLevelExam,
   type DayRef,
   type LevelBand,
   type LockReason,
@@ -52,6 +53,8 @@ export interface TodayPlan {
   coreDone: boolean;
   isTest: boolean;
   levelExam: LevelBand | null;
+  /** Level exam taken but not passed that blocks the program (remedial plan + retake). */
+  retakeBand: LevelBand | null;
   canTakeExam: boolean;
   remedial: { topic: string; done: boolean }[];
   reviewsCore: number;
@@ -70,8 +73,8 @@ export async function loadTodayPlan(): Promise<TodayPlan> {
   const blocks = day ? await getBlocks(day.week, day.day) : new Set<string>();
   const isTest = day ? isTestDay(day) : false;
   const levelExam = day ? levelExamFor(day) : null;
-  const gate = lock.kind === 'level' ? lock.band : null;
-  const examBand = levelExam ?? gate;
+  const retakeBand = pendingLevelExam(history);
+  const examBand = levelExam ?? retakeBand;
   const remedial = examBand ? await getRemedialPlan(examBand) : [];
   const plan = planReviews(cards, date, doneReviews);
   const coreDone = isTest ? false : CORE_BLOCKS.every((b) => blocks.has(b));
@@ -85,6 +88,7 @@ export async function loadTodayPlan(): Promise<TodayPlan> {
     coreDone,
     isTest,
     levelExam,
+    retakeBand,
     canTakeExam: examBand ? canTakeLevelExam(history, examBand, date) : false,
     remedial,
     reviewsCore: plan.core.length,
