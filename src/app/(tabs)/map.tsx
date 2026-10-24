@@ -9,7 +9,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Icon, Loading, Row, Text } from '@/components/ui';
 import { getHistory } from '@/db/repo';
 import { useQuery } from '@/db/store';
-import { currentDay, LEVEL_EXAM_WEEK, weekComplete, weekProgress, type LevelBand } from '@/lib/program';
+import { currentDay, LEVEL_EXAM_WEEK, pendingLevelExam, weekComplete, weekProgress, type LevelBand } from '@/lib/program';
 import { curriculum } from '@/services/content';
 import { useTheme } from '@/theme/ThemeProvider';
 import { bandColor, space } from '@/theme/tokens';
@@ -50,6 +50,8 @@ export default function MapScreen() {
   const [width, setWidth] = useState(360);
   if (!h) return <Loading />;
   const cur = currentDay(h);
+  // A failed level exam blocks the route: the exam is the current step, not the next week.
+  const pending = pendingLevelExam(h);
   const items = buildItems();
 
   // positions
@@ -107,7 +109,7 @@ export default function MapScreen() {
             const band = p.item.band;
             const st = h.levelExams[band];
             const col = bandColor(c, band === 'A2' ? 'A2' : band === 'B1' ? 'B1' : 'B2');
-            const isCur = cur?.week === LEVEL_EXAM_WEEK[band] && cur.day === 7;
+            const isCur = pending ? pending === band : cur?.week === LEVEL_EXAM_WEEK[band] && cur.day === 7;
             return (
               <Pressable
                 key={k}
@@ -130,7 +132,7 @@ export default function MapScreen() {
           const info = curriculum[w - 1];
           const col = bandColor(c, info.band);
           const done = weekComplete(h, w);
-          const isCur = cur?.week === w;
+          const isCur = !pending && cur?.week === w;
           const prog = weekProgress(h, w);
           const locked = !done && !isCur;
           return (

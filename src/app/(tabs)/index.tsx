@@ -203,9 +203,9 @@ export default function Today() {
   const finishedToday = plan.completedToday > 0;
   const nextDayFresh = plan.lock.kind === 'open' && finishedToday && doneCount === 0;
   const showBlocks = plan.lock.kind === 'open' && (!nextDayFresh || showNext);
-  const showExtras = finishedToday || plan.lock.kind === 'daily-limit' || plan.lock.kind === 'level' || !day;
+  const showExtras = finishedToday || plan.lock.kind === 'daily-limit' || plan.retakeBand !== null || !day;
   const weakHints = settings.placement && day && day.week <= 4 ? Object.keys(settings.placement.weak).filter((t) => t.startsWith('g')).slice(0, 3) : [];
-  const levelLock = plan.lock.kind === 'level' ? plan.lock.band : null;
+  const levelLock = plan.retakeBand;
 
   return (
     <Screen contentStyle={{ paddingTop: space.xxl + space.lg }}>
@@ -270,7 +270,7 @@ export default function Today() {
         </Card>
       )}
 
-      {!day && (
+      {!day && !levelLock && (
         <Card tone="primary" style={{ marginTop: space.lg, gap: space.sm }}>
           <Text v="h2">Programı bitirdin! 🏆</Text>
           <Text muted>26 haftalık yolculuk tamam. Tekrar turları ve ek bloklarla seviyeni korumaya devam edebilirsin.</Text>
@@ -288,7 +288,7 @@ export default function Today() {
           <Row>
             <Icon name="lock-closed" color={c.primary} />
             <Text v="h3" style={{ flex: 1 }}>
-              {levelLock} sınavını geçince yeni seviye açılacak
+              {levelLock === 'B2' ? 'B2 deneme sınavını geçince program tamamlanacak' : `${levelLock} sınavını geçince yeni seviye açılacak`}
             </Text>
           </Row>
           <Text v="small" muted>

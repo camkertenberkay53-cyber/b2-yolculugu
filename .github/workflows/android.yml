@@ -5,6 +5,8 @@ on:
   # derlenip artifact kotasını iki kat doldurmasın.
   push:
     branches: ['**']
+    # Sürüm etiketleri (v0.9.1, v1.0.0…): APK o etiketin Release sayfasına eklenir.
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 
 concurrency:
@@ -66,25 +68,26 @@ jobs:
           VERSION=$(node -p "require('./app.json').expo.version")
           echo "file=b2-yolculugu-v${VERSION}-${GITHUB_SHA::7}.apk" >> "$GITHUB_OUTPUT"
           cp android/app/build/outputs/apk/release/app-release.apk "b2-yolculugu-v${VERSION}-${GITHUB_SHA::7}.apk"
-      # Artifact depolama kotası sınırlı: yalnızca en yeni APK'lar saklanır.
+      # Artifact kotası sınırlı: APK artifact'ı yalnızca main'de ve sürüm etiketlerinde
+      # yüklenir, 3 gün saklanır ve öncekiler silinir. Diğer dallarda APK sadece derlenir
+      # (derleme kontrolü). Kurulum için kalıcı kopya Releases sayfasındadır.
       - name: Eski APK artifact'larını temizle
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" \
-            --jq '.artifacts | sort_by(.created_at) | reverse | .[2:] | .[].id' |
+          gh api --paginate "repos/${{ github.repository }}/actions/artifacts?per_page=100" --jq '.artifacts[].id' |
           while read -r id; do
             gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" && echo "silindi: $id"
           done
-      # Kota hesaplaması GitHub'da 6-12 saat gecikebilir; derleme başarılıysa yükleme
-      # hatası derlemeyi kırmızıya çevirmez (APK main'de ayrıca Release olarak yayımlanır).
       - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         continue-on-error: true
         with:
           name: ${{ steps.name.outputs.file }}
           path: ${{ steps.name.outputs.file }}
           compression-level: 0
-          retention-days: ${{ github.ref == 'refs/heads/main' && 14 || 3 }}
+          retention-days: 3
       # main'deki son APK, artifact kotasına sayılmayan "apk-son" Release'inde her zaman indirilebilir.
       - name: main APK'sını apk-son sürümüne yükle
         if: github.ref == 'refs/heads/main'
@@ -98,21 +101,30 @@ jobs:
           gh release view apk-son --json assets --jq '.assets[].name' | while read -r a; do gh release delete-asset apk-son "$a" -y; done
           gh release upload apk-son "$FILE" --clobber
           echo "APK: https://github.com/${{ github.repository }}/releases/tag/apk-son"
-      # Her yeni sürüm numarası (app.json → version) için kalıcı bir sürüm sayfası: v0.9.0, v1.0.0…
-      - name: Sürüm sayfası (vX.Y.Z) yoksa oluştur
-        if: github.ref == 'refs/heads/main'
+      # Her sürüm numarası (app.json → version) için kalıcı bir Release: v0.9.0, v1.0.0…
+      # APK asset olarak eklenir (release asset'leri artifact kotasına sayılmaz). Release
+      # varsa ama APK'sı yoksa (ör. yükleme yarıda kaldıysa) APK sonradan eklenir.
+      - name: Sürüm Release'i (vX.Y.Z) ve APK asset'i
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           FILE="${{ steps.name.outputs.file }}"
           VERSION=$(node -p "require('./app.json').expo.version")
           TAG="v$VERSION"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "$TAG zaten var; dokunulmadı."
-          else
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "$TAG" ]; then
+            echo "::error::Etiket ${GITHUB_REF_NAME}, app.json sürümü $TAG ile uyuşmuyor." && exit 1
+          fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
             PRE=""
             case "$VERSION" in 0.*) PRE="--prerelease" ;; esac
-            gh release create "$TAG" "$FILE" $PRE --target "$GITHUB_SHA" \
-              --title "B2 Yolculuğu $TAG" --notes-file docs/release-notes/$TAG.md
-            echo "Sürüm: https://github.com/${{ github.repository }}/releases/tag/$TAG"
+            NOTES="docs/release-notes/$TAG.md"
+            [ -f "$NOTES" ] || { echo "B2 Yolculuğu $TAG" > /tmp/notes.md; NOTES=/tmp/notes.md; }
+            gh release create "$TAG" "$FILE" $PRE --target "$GITHUB_SHA" --title "B2 Yolculuğu $TAG" --notes-file "$NOTES"
+          elif ! gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q '\.apk$'; then
+            gh release upload "$TAG" "$FILE"
+          else
+            echo "$TAG Release'inde APK zaten var; dokunulmadı."
           fi
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size) bayt"'
+          echo "Sürüm: https://github.com/${{ github.repository }}/releases/tag/$TAG"

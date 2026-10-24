@@ -6,6 +6,7 @@ import {
   gateFor,
   levelExamFor,
   lockState,
+  pendingLevelExam,
   scheduleDelta,
   type Completion,
   type ProgramHistory,
@@ -60,6 +61,23 @@ describe('program locks', () => {
       levelExams: { A2: { taken: true, passed: true, best: 80, retakeReady: false } },
     };
     expect(lockState(h, { week: 17, day: 1 }, T)).toEqual({ kind: 'level', band: 'B1' });
+  });
+
+  test('a failed level exam is the pending step (A2/B1 gate, B2 at the end)', () => {
+    const h: ProgramHistory = { completions: completeUpTo(27), levelExams: {} };
+    expect(pendingLevelExam(h)).toBeNull(); // exam day not reached yet
+    h.completions = completeUpTo(28);
+    h.levelExams = { A2: { taken: true, passed: false, best: 70, retakeReady: false } };
+    expect(pendingLevelExam(h)).toBe('A2');
+    h.levelExams.A2!.passed = true;
+    expect(pendingLevelExam(h)).toBeNull();
+    const end: ProgramHistory = {
+      completions: completeUpTo(26 * 7),
+      levelExams: { A2: { taken: true, passed: true, best: 80, retakeReady: false }, B1: { taken: true, passed: true, best: 80, retakeReady: false }, B2: { taken: true, passed: false, best: 70, retakeReady: false } },
+    };
+    expect(pendingLevelExam(end)).toBe('B2');
+    end.levelExams.B2!.passed = true;
+    expect(pendingLevelExam(end)).toBeNull();
   });
 
   test('level exam days', () => {

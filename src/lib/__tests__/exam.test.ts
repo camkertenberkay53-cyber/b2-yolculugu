@@ -83,6 +83,17 @@ describe('level exam rules', () => {
     expect(levelPass(72, { vocab: 70, grammar: 74, speaking: 50 }, 70)).toEqual({ passed: true, weakSkills: [] });
     expect(levelPass(65, { vocab: 70, grammar: 60 }, 70).passed).toBe(false);
   });
+  it('boundaries: total 70 with a section at 49 fails, total 70 with every section at 50 passes', () => {
+    // Same numbers as the end-to-end boundary runs (B2 exam).
+    const fail = { vocab: 80, grammar: 75, reading: 71, listening: 73, writing: 49, speaking: 72 };
+    const pass = { vocab: 80, grammar: 80, reading: 82, listening: 80, writing: 50, speaking: 50 };
+    const total = (s: Record<string, number>) => scoreExam(Object.entries(s).map(([skill, v]) => ({ skill, score: v / 100, weight: 1 })), { equalSkills: true }).total;
+    expect(total(fail)).toBe(70);
+    expect(levelPass(70, fail, 70)).toEqual({ passed: false, weakSkills: ['writing'] });
+    expect(total(pass)).toBe(70);
+    expect(levelPass(70, pass, 70)).toEqual({ passed: true, weakSkills: [] });
+    expect(levelPass(69, pass, 70).passed).toBe(false);
+  });
   it('parses the AI score section', () => {
     expect(parseAiScore('## Genel\nİyi.\n\n## Puan\nGörev: 4/5, Düzen: 3/5, Kelime: 4/5, Gramer: 3/5\n\n## Düzeltmeler\n1. x')).toBeCloseTo(0.7);
     expect(parseAiScore('## Puan\nGörev yerine getirme 5 · Düzen ve bağlaçlar 4 · Kelime çeşitliliği 4 · Gramer doğruluğu 3')).toBeCloseTo(0.8);
