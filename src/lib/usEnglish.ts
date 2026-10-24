@@ -60,7 +60,7 @@ const VOCAB: Rule[] = [
   [/\bmotorways?\b/gi, 'highway / freeway', 'error'],
   [/\brubbish\b/gi, 'trash / garbage', 'error'],
   [/\bqueue(s|d|ing)?\b/gi, 'line / wait in line', 'error'],
-  [/\bmobile( phones?)?\b/gi, 'cell phone / cellphone', 'error'],
+  [/\bmobile phones?\b|\b(?:my|your|his|her|our|their|the) mobile\b(?! (?:app|apps|device|devices|game|games|data|network|version|banking|home|unit))/gi, 'cell phone / cellphone', 'error'],
   [/\bfortnights?\b/gi, 'two weeks', 'error'],
   [/\bpostcodes?\b/gi, 'zip code', 'error'],
   [/\bcar parks?\b/gi, 'parking lot', 'error'],
