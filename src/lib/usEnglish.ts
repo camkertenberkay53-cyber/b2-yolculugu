@@ -79,12 +79,12 @@ const VOCAB: Rule[] = [
   [/\b(the )?underground\b|\bthe tube\b/gi, 'subway', 'warn'],
   [/\bcinemas?\b/gi, 'movie theater', 'warn'],
   [/\bfilms?\b/gi, 'movie', 'warn'],
-  [/\bholidays?\b/gi, 'vacation (AmE’de holiday = resmî tatil)', 'warn'],
+  [/\bholidays?\b(?! (?:season|party|parties|sales?|card|cards|shopping|weekend|lights|decorations))/gi, 'vacation (AmE’de holiday = resmî tatil)', 'warn'],
   [/\b(?:a|the|my|our|your|his|her|their|new|small|rented) flats?\b(?! (?:tire|screen|fee|rate|surface|shoes?))/gi, 'apartment', 'warn'],
   [/\bautumn\b/gi, 'fall', 'warn'],
   [/\btimetables?\b/gi, 'schedule', 'warn'],
   [/\bfootball\b/gi, 'soccer (AmE’de football = Amerikan futbolu)', 'warn'],
-  [/(?<!\b(?:gift|coffee|repair|barber|thrift|pawn|body|auto|print) )\bshops?\b(?! (?:for|around))/gi, 'store', 'warn'],
+  [/(?<!\b(?:gift|coffee|repair|barber|thrift|pawn|body|auto|print|tailor|bike|flower|souvenir|pet|donut|candy|antique) )\bshops?\b(?! (?:for|around))/gi, 'store', 'warn'],
   [/\bpost(ed|ing)? (a |the )?(letter|parcel|card)s?\b/gi, 'mail', 'warn'],
   [/\bparcels?\b/gi, 'package', 'warn'],
   [/\bterm(s)? (time|starts|begins)\b/gi, 'semester', 'warn'],
@@ -98,7 +98,7 @@ const VOCAB: Rule[] = [
 const IPA_RULES: Rule[] = [
   [/ɒ/g, 'AmE: ɑ (hot /hɑːt/)', 'error'],
   [/əʊ/g, 'AmE: oʊ (go /ɡoʊ/)', 'error'],
-  [/(?<!a)ɪə|eə|(?<!a)ʊə/g, 'AmE: ɪr / er / ʊr (here /hɪr/)', 'error'],
+  [/(?<![aɔ])ɪə|eə|(?<!a)ʊə/g, 'AmE: ɪr / er / ʊr (here /hɪr/)', 'error'],
   [/ɜː(?!r)/g, 'AmE: ɝ (bird /bɝːd/)', 'error'],
 ];
 
