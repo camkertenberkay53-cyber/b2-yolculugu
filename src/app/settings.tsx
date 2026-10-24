@@ -201,6 +201,17 @@ export default function SettingsScreen() {
         ) : null}
       </Card>
 
+      <SectionTitle title="Deneme sürümü" />
+      <Card style={{ gap: space.sm }}>
+        <ToggleRow
+          title="Geri bildirim düğmesi"
+          subtitle="Her ekranın sağında turuncu not düğmesi"
+          value={s.feedbackButton}
+          onChange={(v) => void set({ feedbackButton: v })}
+        />
+        <ListItem icon="chatbubble-ellipses-outline" title="Geri bildirim notlarım" subtitle="Notları gör, sil ve dışa aktar" onPress={() => router.push('/feedback')} />
+      </Card>
+
       <SectionTitle title="Yedekleme" />
       <Card style={{ gap: space.md }}>
         <Text v="small" muted>

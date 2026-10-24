@@ -500,7 +500,7 @@ function testSections(file: string, secs: Section[], prefix: string, week: numbe
         sec.writing = writing(file, b, `${sid}-w`, week);
         i++;
       } else if (b.kind === 'speaking') {
-        sec.speaking = speaking(file, b, `${sid}-k`, week);
+        (sec.speaking = sec.speaking ?? []).push(speaking(file, b, `${sid}-k${(sec.speaking?.length ?? 0) + 1}`, week));
         i++;
       } else throw new ParseError(file, b.line, `unexpected block "${b.kind}" in section`);
     }

@@ -20,10 +20,19 @@ export const weekLoaders: Record<number, () => WeekContent> = {
   16: () => require('./weeks/w16.json'),
   17: () => require('./weeks/w17.json'),
   18: () => require('./weeks/w18.json'),
+  19: () => require('./weeks/w19.json'),
+  20: () => require('./weeks/w20.json'),
+  21: () => require('./weeks/w21.json'),
+  22: () => require('./weeks/w22.json'),
+  23: () => require('./weeks/w23.json'),
+  24: () => require('./weeks/w24.json'),
+  25: () => require('./weeks/w25.json'),
+  26: () => require('./weeks/w26.json'),
 };
 
 export const examLoaders: Record<string, () => Exam> = {
   'level-a2': () => require('./exams/level-a2.json'),
   'level-b1': () => require('./exams/level-b1.json'),
+  'level-b2': () => require('./exams/level-b2.json'),
   'placement': () => require('./exams/placement.json'),
 };

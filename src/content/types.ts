@@ -252,7 +252,8 @@ export interface ExamSection {
   passage?: Passage;
   exercises: Exercise[];
   writing?: WritingTask;
-  speaking?: SpeakingTask;
+  /** Speaking tasks (level exams: answer, describe and opinion). */
+  speaking?: SpeakingTask[];
 }
 
 export interface Exam {

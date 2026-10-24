@@ -30,6 +30,8 @@ export interface Settings {
   voiceId: string | null;
   haptics: boolean;
   placement: PlacementResult | null;
+  /** Test release: floating "Geri bildirim" button on every screen. */
+  feedbackButton: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -48,6 +50,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voiceId: null,
   haptics: true,
   placement: null,
+  feedbackButton: true,
 };
 
 export const SPEECH_RATE: Record<SpeechSpeed, number> = { normal: 0.95, slow: 0.65 };

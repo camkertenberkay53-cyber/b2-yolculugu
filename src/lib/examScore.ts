@@ -12,7 +12,11 @@ export interface SectionResult {
 /** Productive skills count like 6 objective items so they matter but don't dominate. */
 export const PRODUCTIVE_WEIGHT = 6;
 
-export function scoreExam(results: SectionResult[]): { total: number; skills: Partial<Record<Skill, number>> } {
+/**
+ * Skill percentages and total. Level exams weigh every skill equally (like the separate
+ * papers of a Cambridge exam); other exams weigh by number of items.
+ */
+export function scoreExam(results: SectionResult[], opts: { equalSkills?: boolean } = {}): { total: number; skills: Partial<Record<Skill, number>> } {
   const agg: Partial<Record<Skill, { s: number; w: number }>> = {};
   for (const r of results) {
     const a = (agg[r.skill] = agg[r.skill] ?? { s: 0, w: 0 });
@@ -27,7 +31,33 @@ export function scoreExam(results: SectionResult[]): { total: number; skills: Pa
     s += v.s;
     w += v.w;
   }
+  if (opts.equalSkills) {
+    const vals = Object.values(skills) as number[];
+    return { total: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0, skills };
+  }
   return { total: w ? Math.round((s / w) * 100) : 0, skills };
+}
+
+/** Minimum score every section of a level exam must reach. */
+export const SECTION_MIN = 50;
+
+/** Level exam pass rule: total ≥ pass mark AND no skill below SECTION_MIN. */
+export function levelPass(total: number, skills: Partial<Record<Skill, number>>, passMark: number): { passed: boolean; weakSkills: Skill[] } {
+  const weakSkills = (Object.entries(skills) as [Skill, number][]).filter(([, v]) => v < SECTION_MIN).map(([k]) => k);
+  return { passed: total >= passMark && weakSkills.length === 0, weakSkills };
+}
+
+/**
+ * Reads the four 0–5 criteria from the AI feedback's "## Puan" section
+ * (task, organisation, vocabulary, grammar) → 0..1, or null if not found.
+ */
+export function parseAiScore(feedback: string): number | null {
+  const m = /##\s*Puan\s*\n([\s\S]*?)(?:\n##|$)/i.exec(feedback);
+  if (!m) return null;
+  const nums = [...m[1].matchAll(/(\d(?:[.,]\d)?)\s*(?:\/\s*5)?/g)].map((x) => Number(x[1].replace(',', '.'))).filter((n) => n >= 0 && n <= 5);
+  if (nums.length < 4) return null;
+  const four = nums.slice(0, 4);
+  return four.reduce((a, b) => a + b, 0) / 20;
 }
 
 /** Self-assessment checklist + word count → 0..1 score for an exam writing task. */

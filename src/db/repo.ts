@@ -584,3 +584,30 @@ export async function savePosition(lessonId: string, section: string, index: num
 export async function readProgress(): Promise<Record<string, number>> {
   return getKv<Record<string, number>>('book.read', {});
 }
+
+// ---------- Geri bildirim notları (deneme sürümü) ----------
+
+export interface FeedbackNote {
+  id: number;
+  /** ISO date-time. */
+  at: string;
+  /** Screen route the note was written on, e.g. /session/grammar?week=1&day=2. */
+  screen: string;
+  text: string;
+  version: string;
+}
+
+export async function feedbackNotes(): Promise<FeedbackNote[]> {
+  return getKv<FeedbackNote[]>('feedback.notes', []);
+}
+
+export async function addFeedbackNote(n: Omit<FeedbackNote, 'id' | 'at'>) {
+  const list = await feedbackNotes();
+  const id = list.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+  list.unshift({ ...n, id, at: new Date().toISOString() });
+  await setKv('feedback.notes', list);
+}
+
+export async function deleteFeedbackNote(id: number) {
+  await setKv('feedback.notes', (await feedbackNotes()).filter((n) => n.id !== id));
+}

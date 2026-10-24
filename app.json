@@ -2,7 +2,7 @@
   "expo": {
     "name": "B2 Yolculuğu",
     "slug": "b2-yolculugu",
-    "version": "1.0.0",
+    "version": "0.9.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "b2yolculugu",

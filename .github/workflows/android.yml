@@ -98,3 +98,21 @@ jobs:
           gh release view apk-son --json assets --jq '.assets[].name' | while read -r a; do gh release delete-asset apk-son "$a" -y; done
           gh release upload apk-son "$FILE" --clobber
           echo "APK: https://github.com/${{ github.repository }}/releases/tag/apk-son"
+      # Her yeni sürüm numarası (app.json → version) için kalıcı bir sürüm sayfası: v0.9.0, v1.0.0…
+      - name: Sürüm sayfası (vX.Y.Z) yoksa oluştur
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FILE="${{ steps.name.outputs.file }}"
+          VERSION=$(node -p "require('./app.json').expo.version")
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG zaten var; dokunulmadı."
+          else
+            PRE=""
+            case "$VERSION" in 0.*) PRE="--prerelease" ;; esac
+            gh release create "$TAG" "$FILE" $PRE --target "$GITHUB_SHA" \
+              --title "B2 Yolculuğu $TAG" --notes-file docs/release-notes/$TAG.md
+            echo "Sürüm: https://github.com/${{ github.repository }}/releases/tag/$TAG"
+          fi

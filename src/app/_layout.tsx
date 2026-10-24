@@ -13,6 +13,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { FeedbackButton } from '@/components/FeedbackButton';
 import { ToastHost } from '@/components/ToastHost';
 import { getSettings } from '@/db/repo';
 import { invalidate, useQuery } from '@/db/store';
@@ -46,6 +47,7 @@ function AppStack() {
         <Stack.Screen name="exam/[id]" options={MODAL} />
         <Stack.Screen name="lesson/[id]" options={MODAL} />
       </Stack>
+      <FeedbackButton />
       <ToastHost />
     </NavThemeProvider>
   );
