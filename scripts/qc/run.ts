@@ -522,6 +522,28 @@ function registerQuestions(w: WeekContent, seenQ: Map<string, string>) {
   }
 }
 
+/** Level exams share one balanced shape (A2, B1 and B2 alike). */
+function checkLevelExamShape(X: string, e: Exam, band: Band) {
+  const of = (skill: string) => e.sections.filter((s) => s.skill === skill);
+  const count = (skill: string) => of(skill).reduce((a, s) => a + s.exercises.length, 0);
+  if (count('vocab') !== 15) err(X, `vocab: ${count('vocab')} questions (needs 15)`);
+  if (count('grammar') !== 20) err(X, `grammar: ${count('grammar')} questions (needs 20)`);
+  const kwt = of('grammar').flatMap((s) => s.exercises).filter((x) => x.type === 'kwt').length;
+  const minKwt = band === 'B2' ? 8 : band === 'B1' ? 4 : 0;
+  if (kwt < minKwt) err(X, `grammar: ${kwt} key word transformations (needs ≥${minKwt})`);
+  for (const skill of ['reading', 'listening'] as const) {
+    const n = of(skill).filter((s) => s.passage).length;
+    if (n !== 3) err(X, `${skill}: ${n} texts (needs 3)`);
+  }
+  const writing = of('writing').map((s) => s.writing).filter(Boolean);
+  if (writing.length !== 1) err(X, `writing: ${writing.length} tasks (needs 1)`);
+  const speaking = of('speaking').flatMap((s) => s.speaking ?? []);
+  if (speaking.length !== 3) err(X, `speaking: ${speaking.length} tasks (needs 3: answer, describe, opinion)`);
+  const kinds = new Set(speaking.map((t) => t.kind));
+  for (const k of band === 'A2' ? (['answer', 'describe'] as const) : (['answer', 'describe', 'opinion'] as const))
+    if (!kinds.has(k)) err(X, `speaking: missing a "${k}" task`);
+}
+
 function checkExam(e: Exam, taught: Map<string, Word>) {
   const X = `exam ${e.id}`;
   const band: Band = e.week === 0 ? 'A2' : bandOfWeek(e.week);
@@ -533,10 +555,11 @@ function checkExam(e: Exam, taught: Map<string, Word>) {
     if (s.passage && e.kind !== 'placement') checkPassage(X, { ...s.passage, questions: s.exercises }, band, known, { core: false });
     else for (const ex of s.exercises) checkExercise(X, ex, e.week);
     if (s.writing) checkWriting(X, s.writing, band);
-    if (s.speaking) checkSpeaking(X, s.speaking, band);
+    for (const t of s.speaking ?? []) checkSpeaking(X, t, band);
     if (!s.exercises.length && !s.writing && !s.speaking) err(X, `section ${s.skill} is empty`);
   }
-  checkUs(`${X} US-English`, e.sections.flatMap((s) => [...(s.passage?.text ?? []), ...s.exercises.map(exerciseText), s.writing?.model ?? '', ...(s.speaking?.items ?? [])]), []);
+  checkUs(`${X} US-English`, e.sections.flatMap((s) => [...(s.passage?.text ?? []), ...s.exercises.map(exerciseText), s.writing?.model ?? '', ...(s.speaking ?? []).flatMap((t) => [...t.items, t.model ?? ''])]), []);
+  if (e.kind === 'level') checkLevelExamShape(X, e, band);
   if (e.kind === 'level') {
     for (const skill of ['vocab', 'grammar', 'reading', 'listening', 'writing', 'speaking'] as const)
       if (!e.sections.some((s) => s.skill === skill)) err(X, `missing ${skill} section`);

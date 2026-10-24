@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 
 import { ExerciseRunner, type RunStats } from '@/components/exercises/ExerciseRunner';
+import { AiFeedbackView } from '@/components/AiFeedbackView';
 import { AudioPlayer } from '@/components/AudioPlayer';
 import { SessionShell } from '@/components/SessionShell';
 import { SpeakPair } from '@/components/SpeakButton';
@@ -14,21 +15,55 @@ import { saveExam, saveSpeaking, saveWriting, setRemedialPlan, topicStats, updat
 import { recognitionAvailable, useRecognizer } from '@/hooks/useRecognizer';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { today } from '@/lib/dates';
-import { placementSummary, PRODUCTIVE_WEIGHT, scoreExam, writingScore, type SectionResult } from '@/lib/examScore';
+import { levelPass, parseAiScore, placementSummary, PRODUCTIVE_WEIGHT, scoreExam, SECTION_MIN, writingScore, type SectionResult } from '@/lib/examScore';
 import { LEVEL_EXAM_WEEK, PASS_MARK, type LevelBand } from '@/lib/program';
 import { similarity, wordCount } from '@/lib/text';
 import { weakestTopics } from '@/lib/weak';
+import { hasApiKey, writingFeedback } from '@/services/ai';
 import { examById, topicTitle } from '@/services/content';
 import { finishBlock, SKILL_TR } from '@/services/progress';
 import { stopSpeaking } from '@/services/speech';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 
-function ExamWriting({ task, onDone, onActivity }: { task: WritingTask; onDone: (score: number) => void; onActivity: () => void }) {
+function ExamWriting({ task, band, onDone, onActivity }: { task: WritingTask; band: string; onDone: (score: number) => void; onActivity: () => void }) {
   const { c } = useTheme();
   const [text, setText] = useState('');
+  const [stage, setStage] = useState<'write' | 'assess' | 'review'>('write');
   const [checks, setChecks] = useState<Record<string, boolean>>({});
+  const [keyOk, setKeyOk] = useState(false);
+  const [ai, setAi] = useState<{ text: string; score: number | null } | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiErr, setAiErr] = useState<string | null>(null);
+  const [final, setFinal] = useState(0);
   const n = wordCount(text);
+  useEffect(() => {
+    void hasApiKey().then(setKeyOk);
+  }, []);
+
+  const runAi = async () => {
+    setAiBusy(true);
+    setAiErr(null);
+    try {
+      const fb = await writingFeedback(task, band, text);
+      setAi({ text: fb, score: parseAiScore(fb) });
+    } catch (e) {
+      setAiErr(e instanceof Error ? e.message : 'Yapay zekâ puanlaması yapılamadı.');
+    } finally {
+      setAiBusy(false);
+    }
+  };
+
+  const finishAssess = () => {
+    const checked = Object.values(checks).filter(Boolean).length;
+    const self = writingScore(checked, task.checklist.length, n, task.minWords, task.maxWords);
+    // With an AI score, it counts more than the learner's own checklist.
+    const score = ai?.score != null ? 0.6 * ai.score + 0.4 * self : self;
+    void saveWriting(task.id, text, n, checks, ai?.text ?? null);
+    setFinal(score);
+    setStage('review');
+  };
+
   return (
     <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
       <Card tone="primary" style={{ gap: 6 }}>
@@ -38,42 +73,120 @@ function ExamWriting({ task, onDone, onActivity }: { task: WritingTask; onDone: 
         </Text>
         <Pill label={`${task.minWords}–${task.maxWords} kelime`} fg={c.primary} bg={c.bg} />
       </Card>
-      <Field
-        value={text}
-        onChangeText={(t) => {
-          setText(t);
-          onActivity();
-        }}
-        multiline
-        style={{ minHeight: 200 }}
-        placeholder="Cevabını buraya yaz…"
-      />
-      <Text v="smallStrong" color={n >= task.minWords && n <= task.maxWords ? c.success : c.warning}>
-        {n} kelime
-      </Text>
-      <Text v="h3">Kontrol listesi (dürüstçe işaretle)</Text>
-      {task.checklist.map((item) => (
-        <Pressable key={item} onPress={() => setChecks({ ...checks, [item]: !checks[item] })} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
-          <Icon name={checks[item] ? 'checkbox' : 'square-outline'} color={checks[item] ? c.success : c.textMuted} />
-          <Text v="small" style={{ flex: 1 }}>
-            {item}
+      {stage === 'write' && (
+        <>
+          <Field
+            value={text}
+            onChangeText={(t) => {
+              setText(t);
+              onActivity();
+            }}
+            multiline
+            style={{ minHeight: 220 }}
+            placeholder="Cevabını buraya yaz…"
+          />
+          <Text v="smallStrong" color={n >= task.minWords && n <= task.maxWords ? c.success : c.warning}>
+            {n} kelime
           </Text>
-        </Pressable>
-      ))}
-      <Button
-        title="Yazma bölümünü bitir"
-        disabled={n < Math.min(15, task.minWords)}
-        onPress={() => {
-          const checked = Object.values(checks).filter(Boolean).length;
-          void saveWriting(task.id, text, n, checks);
-          onDone(writingScore(checked, task.checklist.length, n, task.minWords, task.maxWords));
-        }}
-      />
+          <Button title="Bitirdim, değerlendir" icon="checkmark" disabled={n < Math.min(15, task.minWords)} onPress={() => setStage('assess')} />
+        </>
+      )}
+      {stage === 'assess' && (
+        <>
+          <Card style={{ gap: 4 }}>
+            <Text v="label" muted>
+              Senin metnin · {n} kelime
+            </Text>
+            <Text v="small">{text}</Text>
+          </Card>
+          <Text v="h3">Öz değerlendirme</Text>
+          <Text v="small" muted>
+            Metnine bakarak dürüstçe işaretle. Model cevabı değerlendirmeden sonra göreceksin.
+          </Text>
+          {task.checklist.map((item) => (
+            <Pressable key={item} onPress={() => setChecks({ ...checks, [item]: !checks[item] })} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
+              <Icon name={checks[item] ? 'checkbox' : 'square-outline'} color={checks[item] ? c.success : c.textMuted} />
+              <Text v="small" style={{ flex: 1 }}>
+                {item}
+              </Text>
+            </Pressable>
+          ))}
+          {keyOk ? (
+            <Card style={{ gap: space.sm }}>
+              <Text v="smallStrong">Yapay zekâ puanlaması</Text>
+              <Text v="caption" muted>
+                Claude metnini görev, düzen, kelime ve gramer açısından 0–5 arası puanlar. Yapay zekâ puanı bölüm puanının %60’ını, öz değerlendirmen %40’ını oluşturur.
+              </Text>
+              {ai ? (
+                <Text v="smallStrong" color={c.success}>
+                  {ai.score != null ? `Yapay zekâ puanı: %${Math.round(ai.score * 100)}` : 'Geri bildirim alındı (puan okunamadı; yalnızca öz değerlendirme sayılacak).'}
+                </Text>
+              ) : (
+                <Button title={aiBusy ? 'Puanlanıyor…' : 'Yapay zekâ ile puanla'} icon="sparkles" kind="secondary" loading={aiBusy} onPress={() => void runAi()} />
+              )}
+              {aiErr ? (
+                <Text v="small" color={c.danger}>
+                  {aiErr}
+                </Text>
+              ) : null}
+            </Card>
+          ) : (
+            <Text v="caption" muted>
+              İstersen Ayarlar’a Claude API anahtarını girerek yazılarını yapay zekâya da puanlatabilirsin.
+            </Text>
+          )}
+          <Button title="Değerlendirmeyi bitir" disabled={aiBusy} onPress={finishAssess} />
+        </>
+      )}
+      {stage === 'review' && (
+        <>
+          <Card tone="primary" style={{ gap: 4 }}>
+            <Text v="h3">Yazma puanın: %{Math.round(final * 100)}</Text>
+            <Text v="caption" muted>
+              {ai?.score != null ? 'Yapay zekâ puanı (%60) + öz değerlendirme (%40)' : 'Öz değerlendirme ve kelime sayısına göre'}
+            </Text>
+          </Card>
+          <Text v="h3">Model cevap</Text>
+          <Card>
+            <Text v="small">{task.model}</Text>
+          </Card>
+          {ai ? <AiFeedbackView text={ai.text} /> : null}
+          <Button title="Sonraki bölüm" icon="arrow-forward" onPress={() => onDone(final)} />
+        </>
+      )}
     </ScrollView>
   );
 }
 
-function ExamSpeaking({ task, band, onDone, onActivity }: { task: SpeakingTask; band: string; onDone: (score: number) => void; onActivity: () => void }) {
+/** Runs several speaking tasks (answer, describe, opinion) one after another. */
+function ExamSpeakingSet({ tasks, band, onDone, onActivity }: { tasks: SpeakingTask[]; band: string; onDone: (score: number) => void; onActivity: () => void }) {
+  const { c } = useTheme();
+  const [ti, setTi] = useState(0);
+  const scores = useRef<number[]>([]);
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm }}>
+        <Text v="label" color={c.primary}>
+          Görev {ti + 1}/{tasks.length} · {tasks[ti].title}
+        </Text>
+      </View>
+      <ExamSpeaking
+        key={ti}
+        task={tasks[ti]}
+        band={band}
+        last={ti + 1 >= tasks.length}
+        onActivity={onActivity}
+        onDone={(sc) => {
+          scores.current.push(sc);
+          if (ti + 1 >= tasks.length) onDone(scores.current.reduce((a, b) => a + b, 0) / scores.current.length);
+          else setTi(ti + 1);
+        }}
+      />
+    </View>
+  );
+}
+
+function ExamSpeaking({ task, band, last = true, onDone, onActivity }: { task: SpeakingTask; band: string; last?: boolean; onDone: (score: number) => void; onActivity: () => void }) {
   const { c } = useTheme();
   const rec = useRecognizer();
   const [available] = useState(recognitionAvailable);
@@ -139,7 +252,7 @@ function ExamSpeaking({ task, band, onDone, onActivity }: { task: SpeakingTask; 
           ))}
         </Row>
       )}
-      <Button title={idx + 1 >= task.items.length ? 'Konuşma bölümünü bitir' : 'Sonraki'} disabled={rec.listening || (!rec.final && rating === null)} onPress={next} />
+      <Button title={idx + 1 >= task.items.length ? (last ? 'Konuşma bölümünü bitir' : 'Sonraki görev') : 'Sonraki'} disabled={rec.listening || (!rec.final && rating === null)} onPress={next} />
     </ScrollView>
   );
 }
@@ -159,9 +272,9 @@ function SectionView({
 }) {
   const { c } = useTheme();
   const [showText, setShowText] = useState(true);
-  if (section.writing) return <ExamWriting task={section.writing} onActivity={onActivity} onDone={(s) => onDone({ score: s, weight: PRODUCTIVE_WEIGHT })} />;
-  if (section.speaking)
-    return <ExamSpeaking task={section.speaking} band={band} onActivity={onActivity} onDone={(s) => onDone({ score: s, weight: PRODUCTIVE_WEIGHT })} />;
+  if (section.writing) return <ExamWriting task={section.writing} band={band} onActivity={onActivity} onDone={(s) => onDone({ score: s, weight: PRODUCTIVE_WEIGHT })} />;
+  if (section.speaking?.length)
+    return <ExamSpeakingSet tasks={section.speaking} band={band} onActivity={onActivity} onDone={(s) => onDone({ score: s, weight: PRODUCTIVE_WEIGHT })} />;
   const p = section.passage;
   const header = p ? (
     p.mode === 'listening' ? (
@@ -207,7 +320,7 @@ export default function ExamScreen() {
   const [si, setSi] = useState(0);
   const results = useRef<SectionResult[]>([]);
   const topicAcc = useRef<Record<string, [number, number]>>({});
-  const [final, setFinal] = useState<{ total: number; skills: Partial<Record<Skill, number>>; passed: boolean; remedial: string[] } | null>(null);
+  const [final, setFinal] = useState<{ total: number; skills: Partial<Record<Skill, number>>; passed: boolean; remedial: string[]; weakSkills: Skill[] } | null>(null);
   const startedAt = useRef(Date.now());
   const [elapsed, setElapsed] = useState(0);
 
@@ -231,9 +344,10 @@ export default function ExamScreen() {
   const levelBand = exam.kind === 'level' ? (exam.id.replace('level-', '').toUpperCase() as LevelBand) : null;
 
   const finishExam = async () => {
-    const sc = scoreExam(results.current);
+    const sc = scoreExam(results.current, { equalSkills: exam.kind === 'level' });
     const passMark = exam.passMark || PASS_MARK;
-    const passed = exam.kind === 'level' ? sc.total >= passMark : true;
+    const rule = levelPass(sc.total, sc.skills, passMark);
+    const passed = exam.kind === 'level' ? rule.passed : true;
     await timer.finish();
     await saveExam(exam.id, sc.total, sc.skills, passed, { topics: topicAcc.current });
     let remedial: string[] = [];
@@ -258,7 +372,7 @@ export default function ExamScreen() {
         await setRemedialPlan(levelBand, []);
       }
     }
-    setFinal({ ...sc, passed, remedial });
+    setFinal({ ...sc, passed, remedial, weakSkills: rule.weakSkills });
     setStage('result');
   };
 
@@ -296,7 +410,9 @@ export default function ExamScreen() {
             </Row>
             {exam.kind === 'level' && (
               <Card tone="primary">
-                <Text v="smallStrong">Geçme notu %{exam.passMark || PASS_MARK}. Altında kalırsan sana özel bir tekrar planı hazırlanır ve plan bitince sınavı tekrar alabilirsin.</Text>
+                <Text v="smallStrong">
+                  Geçmek için toplam puan en az %{exam.passMark || PASS_MARK} olmalı ve hiçbir bölüm %{SECTION_MIN}’nin altında kalmamalı. Her beceri toplam puanda eşit ağırlıktadır. Geçemezsen sana özel bir tekrar planı hazırlanır; plan bitince sınavı tekrar alabilirsin.
+                </Text>
               </Card>
             )}
             <Card style={{ gap: space.sm }}>
@@ -309,7 +425,7 @@ export default function ExamScreen() {
                     {s.title}
                   </Text>
                   <Text v="caption" muted>
-                    {s.writing ? 'yazma' : s.speaking ? 'konuşma' : `${s.exercises.length} soru`}
+                    {s.writing ? 'yazma görevi' : s.speaking?.length ? `${s.speaking.length} konuşma görevi` : `${s.exercises.length} soru`}
                   </Text>
                 </Row>
               ))}
@@ -378,6 +494,16 @@ export default function ExamScreen() {
               </View>
             ))}
           </Card>
+          {exam.kind === 'level' && !final.passed && final.weakSkills.length > 0 && (
+            <Card style={{ gap: 4, backgroundColor: c.warningSoft }}>
+              <Text v="smallStrong" color={c.warning}>
+                %{SECTION_MIN} sınırının altında kalan bölüm: {final.weakSkills.map((k) => SKILL_TR[k]).join(', ')}
+              </Text>
+              <Text v="small">
+                Toplam puan yeterli olsa bile her bölümün en az %{SECTION_MIN} olması gerekiyor. Bu becerinin ek bloklarına (Ekstra Okuma/Dinleme, Yazma Atölyesi, Konuşma Pratiği) ağırlık ver.
+              </Text>
+            </Card>
+          )}
           {exam.kind === 'level' && !final.passed && (
             <Card tone="primary" style={{ gap: space.sm }}>
               <Text v="h3">Sana özel tekrar planı</Text>

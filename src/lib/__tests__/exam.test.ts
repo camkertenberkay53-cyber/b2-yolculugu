@@ -63,3 +63,29 @@ describe('backup validation', () => {
     expect(validateBackup(makeBackup(1, { kv: [{ 'x;drop': 1 }] }), tables, 1).ok).toBe(false);
   });
 });
+
+describe('level exam rules', () => {
+  const { levelPass, parseAiScore, scoreExam } = require('../examScore');
+  it('weighs skills equally for level exams', () => {
+    const r = scoreExam(
+      [
+        { skill: 'vocab', score: 1, weight: 15 },
+        { skill: 'grammar', score: 0.5, weight: 20 },
+        { skill: 'writing', score: 0.6, weight: 6 },
+      ],
+      { equalSkills: true },
+    );
+    expect(r.skills).toEqual({ vocab: 100, grammar: 50, writing: 60 });
+    expect(r.total).toBe(70);
+  });
+  it('fails when one section is below 50 even if the total passes', () => {
+    expect(levelPass(80, { vocab: 95, grammar: 90, speaking: 45 }, 70)).toEqual({ passed: false, weakSkills: ['speaking'] });
+    expect(levelPass(72, { vocab: 70, grammar: 74, speaking: 50 }, 70)).toEqual({ passed: true, weakSkills: [] });
+    expect(levelPass(65, { vocab: 70, grammar: 60 }, 70).passed).toBe(false);
+  });
+  it('parses the AI score section', () => {
+    expect(parseAiScore('## Genel\nİyi.\n\n## Puan\nGörev: 4/5, Düzen: 3/5, Kelime: 4/5, Gramer: 3/5\n\n## Düzeltmeler\n1. x')).toBeCloseTo(0.7);
+    expect(parseAiScore('## Puan\nGörev yerine getirme 5 · Düzen ve bağlaçlar 4 · Kelime çeşitliliği 4 · Gramer doğruluğu 3')).toBeCloseTo(0.8);
+    expect(parseAiScore('Puan yok')).toBeNull();
+  });
+});
