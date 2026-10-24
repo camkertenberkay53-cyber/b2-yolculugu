@@ -76,7 +76,7 @@ const VOCAB: Rule[] = [
   [/\bshop assistants?\b/gi, 'salesclerk / sales associate', 'error'],
   [/\bhigh streets?\b/gi, 'main street', 'error'],
   [/\btakeaways?\b/gi, 'takeout', 'error'],
-  [/\b(the )?underground\b|\bthe tube\b/gi, 'subway', 'warn'],
+  [/\b(?:the|by|on the) underground\b(?! \w)|\bthe tube\b/gi, 'subway', 'warn'],
   [/\bcinemas?\b/gi, 'movie theater', 'warn'],
   [/\bfilms?\b/gi, 'movie', 'warn'],
   [/(?<!\b(?:national|public|federal|religious|bank) )\bholidays?\b(?! (?:season|party|parties|sales?|card|cards|shopping|weekend|lights|decorations))/gi, 'vacation (AmE’de holiday = resmî tatil)', 'warn'],
