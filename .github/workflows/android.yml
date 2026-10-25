@@ -68,11 +68,13 @@ jobs:
           VERSION=$(node -p "require('./app.json').expo.version")
           echo "file=b2-yolculugu-v${VERSION}-${GITHUB_SHA::7}.apk" >> "$GITHUB_OUTPUT"
           cp android/app/build/outputs/apk/release/app-release.apk "b2-yolculugu-v${VERSION}-${GITHUB_SHA::7}.apk"
-      # Artifact kotası sınırlı: APK artifact'ı yalnızca main'de ve sürüm etiketlerinde
-      # yüklenir, 3 gün saklanır ve öncekiler silinir. Diğer dallarda APK sadece derlenir
-      # (derleme kontrolü). Kurulum için kalıcı kopya Releases sayfasındadır.
+      # APK'nın kalıcı ve kurulum için kullanılan kopyası Releases'tadır (apk-son ve vX.Y.Z);
+      # release asset'leri Actions depolama kotasına sayılmaz. Actions artifact'ı hesap
+      # düzeyindeki aylık depolama kotasını tükettiği için varsayılan olarak KAPALI.
+      # Açmak için: Settings → Secrets and variables → Actions → Variables → APK_ARTIFACT = true
+      # (açıkken yalnızca main ve sürüm etiketlerinde yüklenir, 3 gün saklanır).
       - name: Eski APK artifact'larını temizle
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+        if: vars.APK_ARTIFACT == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -81,7 +83,7 @@ jobs:
             gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" && echo "silindi: $id"
           done
       - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+        if: vars.APK_ARTIFACT == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         continue-on-error: true
         with:
           name: ${{ steps.name.outputs.file }}

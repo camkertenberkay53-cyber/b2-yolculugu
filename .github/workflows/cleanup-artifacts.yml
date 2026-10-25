@@ -28,3 +28,9 @@ jobs:
             [ "$id" = "$KEEP" ] && continue
             gh api -X DELETE "repos/$REPO/actions/artifacts/$id" && echo "silindi: $name ($created)"
           done < all.tsv
+          # Silmenin gerçekten gerçekleştiğini doğrula (silinemeyen varsa iş akışı kırmızı olur).
+          LEFT=$(gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" --jq '.artifacts[] | [.id, .name, .size_in_bytes] | @tsv')
+          echo "Kalan artifact'lar:"; echo "${LEFT:-(yok)}"
+          EXTRA=$(echo "$LEFT" | awk -F'\t' -v k="$KEEP" 'NF && $1 != k' | wc -l)
+          [ "$EXTRA" -eq 0 ] || { echo "::error::$EXTRA artifact silinemedi."; exit 1; }
+          echo "::notice::Bu repoda $([ -n "$KEEP" ] && echo 1 || echo 0) artifact kaldı. Kota hâlâ doluysa sebep hesap düzeyindeki aylık depolama kullanımıdır (github.com/settings/billing)."
