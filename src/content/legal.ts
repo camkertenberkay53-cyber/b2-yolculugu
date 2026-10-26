@@ -1,4 +1,4 @@
-// Texts shown in-app; the same privacy policy is published in docs/privacy-policy.md.
+// Texts shown in-app; the privacy policy is also published as docs/privacy-policy.{md,html} (npx tsx scripts/store/privacy.ts).
 
 import { APP_NAME } from '@/lib/brand';
 
@@ -16,7 +16,10 @@ Konuşma pratiğinde, yalnızca siz mikrofon düğmesine bastığınızda sesini
 Hatırlatma bildirimleri cihazda yerel olarak planlanır; bildirim için herhangi bir sunucu kullanılmaz.
 
 ## İsteğe bağlı yapay zekâ geri bildirimi
-Ayarlar'dan kendi Claude API anahtarınızı girerseniz, yalnızca "Geri bildirim al" düğmesine bastığınızda ilgili yazınız ve görev metni doğrudan Anthropic'in API'sine gönderilir. Bu durumda verileriniz Anthropic'in gizlilik koşullarına tabidir. API anahtarınız yalnızca cihazınızın güvenli deposunda (Android Keystore / iOS Keychain) saklanır; yedek dosyalarına yazılmaz ve geliştiriciye iletilmez. Bu özelliği kullanmazsanız hiçbir veri cihazınızdan çıkmaz.
+Ayarlar'dan kendi Claude API anahtarınızı girerseniz, yalnızca bir yazınız için yapay zekâ geri bildirimi ya da puanı istediğinizde ("Geri bildirim al", "Yapay zekâ ile puanla") o yazı ve görev metni doğrudan Anthropic'in API'sine gönderilir. Bu durumda verileriniz Anthropic'in gizlilik koşullarına tabidir. API anahtarınız yalnızca cihazınızın güvenli deposunda (Android Keystore / iOS Keychain) saklanır; yedek dosyalarına yazılmaz ve geliştiriciye iletilmez. Bu özelliği kullanmazsanız hiçbir veri cihazınızdan çıkmaz.
+
+## Geri bildirim notları
+Ayarlar > "Geri bildirim gönder" bölümünde aldığınız notlar yalnızca cihazınızda saklanır. Notlar ancak siz "Metin olarak paylaş" ya da "Dosya olarak dışa aktar" seçtiğinizde, sizin seçtiğiniz uygulamayla (ör. e-posta) paylaşılır.
 
 ## Yedekleme
 "Dışa aktar" ile oluşturulan yedek dosyası, sizin seçtiğiniz yere (ör. Google Drive, iCloud, e-posta) kaydedilir. Dosyanın nereye gönderileceğine siz karar verirsiniz.

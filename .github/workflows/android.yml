@@ -66,8 +66,8 @@ jobs:
         id: name
         run: |
           VERSION=$(node -p "require('./app.json').expo.version")
-          echo "file=b2-yolculugu-v${VERSION}-${GITHUB_SHA::7}.apk" >> "$GITHUB_OUTPUT"
-          cp android/app/build/outputs/apk/release/app-release.apk "b2-yolculugu-v${VERSION}-${GITHUB_SHA::7}.apk"
+          echo "file=ingilizce-a2-b2-v${VERSION}-${GITHUB_SHA::7}.apk" >> "$GITHUB_OUTPUT"
+          cp android/app/build/outputs/apk/release/app-release.apk "ingilizce-a2-b2-v${VERSION}-${GITHUB_SHA::7}.apk"
       # APK'nın kalıcı ve kurulum için kullanılan kopyası Releases'tadır (apk-son ve vX.Y.Z);
       # release asset'leri Actions depolama kotasına sayılmaz. Actions artifact'ı hesap
       # düzeyindeki aylık depolama kotasını tükettiği için varsayılan olarak KAPALI.
@@ -118,11 +118,13 @@ jobs:
             echo "::error::Etiket ${GITHUB_REF_NAME}, app.json sürümü $TAG ile uyuşmuyor." && exit 1
           fi
           if ! gh release view "$TAG" >/dev/null 2>&1; then
+            # 0.x = deneme sürümü (Pre-release); 1.0 ve sonrası normal sürüm, başlıkta "v1.0" gibi kısa numara.
             PRE=""
             case "$VERSION" in 0.*) PRE="--prerelease" ;; esac
+            SHORT="${VERSION%.0}"
             NOTES="docs/release-notes/$TAG.md"
-            [ -f "$NOTES" ] || { echo "B2 Yolculuğu $TAG" > /tmp/notes.md; NOTES=/tmp/notes.md; }
-            gh release create "$TAG" "$FILE" $PRE --target "$GITHUB_SHA" --title "B2 Yolculuğu $TAG" --notes-file "$NOTES"
+            [ -f "$NOTES" ] || { echo "İngilizce Öğren A2 - B2 $TAG" > /tmp/notes.md; NOTES=/tmp/notes.md; }
+            gh release create "$TAG" "$FILE" $PRE --target "$GITHUB_SHA" --title "İngilizce Öğren A2 - B2 v$SHORT" --notes-file "$NOTES"
           elif ! gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q '\.apk$'; then
             gh release upload "$TAG" "$FILE"
           else
