@@ -3,3 +3,4 @@
 v0.1-iskelet e1954d4
 v0.2-moduller 0e4e5cc
 v0.3-icerik 2cf054d
+v1.0 1f64176
