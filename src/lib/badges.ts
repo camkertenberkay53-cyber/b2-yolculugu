@@ -47,7 +47,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'notes-5', title: 'Not Defteri', desc: '5 not aldın.', icon: 'document-text', test: (s) => s.notes >= 5 },
   { id: 'level-a2', title: 'A2 Tamam', desc: 'A2 seviye sınavını geçtin.', icon: 'ribbon-outline', test: (s) => s.levelPassed.includes('A2') },
   { id: 'level-b1', title: 'B1 Tamam', desc: 'B1 seviye sınavını geçtin.', icon: 'ribbon', test: (s) => s.levelPassed.includes('B1') },
-  { id: 'level-b2', title: 'B2 Hedefi', desc: 'B2 deneme sınavını geçtin. Tebrikler!', icon: 'trophy', test: (s) => s.levelPassed.includes('B2') },
+  { id: 'level-b2', title: 'B2 Hedefi', desc: 'B2 seviye sınavını geçtin. Tebrikler!', icon: 'trophy', test: (s) => s.levelPassed.includes('B2') },
 ];
 
 export function earnedBadges(s: BadgeStats): string[] {

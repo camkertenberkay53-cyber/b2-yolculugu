@@ -78,7 +78,7 @@ export function ExerciseRunner({
           {pct >= 90 ? 'Harika iş!' : pct >= 70 ? 'Çok iyi!' : 'Tekrar etmeye değer'}
         </Text>
         <Text muted center>
-          {s.total} sorudan {s.correct} tanesini ilk denemede doğru yaptın.
+          {s.total} sorudan {s.correct} tanesini ilk seferde doğru yaptın.
           {s.wrongIds.length ? ' Yanlışların “Zayıf Konu Takviyesi”nde tekrar karşına çıkacak.' : ''}
         </Text>
         <Button title={finishLabel} onPress={() => onFinish(s)} />
@@ -129,7 +129,7 @@ export function ExerciseRunner({
         <Row>
           <Icon name="refresh" size={16} color={c.warning} />
           <Text v="caption" color={c.warning}>
-            Tekrar deneme
+            Tekrar soru
           </Text>
         </Row>
       )}

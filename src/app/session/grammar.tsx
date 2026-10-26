@@ -157,7 +157,7 @@ export default function GrammarSession() {
             <Text v="h2">Gramer bloğu tamam ✅</Text>
             {result ? (
               <Text muted>
-                İlk denemede {result.total} sorudan {result.correct} doğru.
+                İlk seferde {result.total} sorudan {result.correct} doğru.
               </Text>
             ) : null}
           </Card>
