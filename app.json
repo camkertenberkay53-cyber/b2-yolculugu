@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "İngilizce A2-B2",
+    "name": "Ingilizce A2-B2",
     "slug": "b2-yolculugu",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -76,6 +76,12 @@
             "com.google.android.googlequicksearchbox",
             "com.google.android.tts"
           ]
+        }
+      ],
+      [
+        "./plugins/withDisplayName",
+        {
+          "name": "İngilizce A2-B2"
         }
       ]
     ],
