@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { activeDates, getSettings } from '@/db/repo';
 import { addDays, parseDate, today } from '@/lib/dates';
 import { computeStreak } from '@/lib/streak';
+import { APP_NAME } from '@/lib/brand';
 
 const CHANNEL = 'reminders';
 
@@ -63,7 +64,7 @@ export async function rescheduleNotifications(): Promise<void> {
 
     if (s.notifyDaily) {
       await Notifications.scheduleNotificationAsync({
-        content: { title: 'B2 Yolculuğu', body: DAILY_LINES[new Date().getDate() % DAILY_LINES.length] },
+        content: { title: APP_NAME, body: DAILY_LINES[new Date().getDate() % DAILY_LINES.length] },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: s.reminderHour, minute: s.reminderMinute, channelId: CHANNEL },
       });
     }

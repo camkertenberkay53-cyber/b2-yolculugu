@@ -1,7 +1,7 @@
-@exam level-b2 | B2 Deneme Sınavı | level | 26 | 80 | 70
+@exam level-b2 | B2 Seviye Sınavı | level | 26 | 80 | 70
 
 === INTRO
-Tebrikler, 26 haftalık yolculuğun sonuna geldin! Bu deneme sınavı, B2 bandında (17–26. haftalar) öğrendiklerini ve daha önceki haftaların bazı temel konularını Cambridge B2 First sınavına benzer görevlerle altı bölümde ölçer. Toplam süre yaklaşık 80 dakikadır.
+Tebrikler, 26 haftalık yolculuğun sonuna geldin! Bu sınav, B2 bandında (17–26. haftalar) öğrendiklerini ve daha önceki haftaların bazı temel konularını Cambridge B2 First sınavına benzer görevlerle altı bölümde ölçer. Toplam süre yaklaşık 80 dakikadır.
 
 - **Kelime (15 soru):** 17–26. haftaların kelimeleri, phrasal verb'leri ve kalıpları. Bazı sorularda parantez içindeki kelimenin doğru biçimini (word formation) yazacaksın.
 - **Gramer (20 soru):** anlatı zamanları ve gelecek biçimleri, koşul cümleleri ve wish, ileri edilgen ve have something done, relative ve participle clauses, tahmin modal'ları, bağlaçlar, rapor fiilleri, vurgu yapıları ve iki B1 konusu. Sekiz soru "anahtar kelimeyle dönüştürme" (key word transformation) tipindedir: anahtar kelimeyi değiştirmeden ve ilk cümlenin anlamını koruyarak 2–5 kelime yaz. Kısaltmalar iki kelime sayılır.

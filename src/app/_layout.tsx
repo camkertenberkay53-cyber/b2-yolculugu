@@ -15,7 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { FeedbackButton } from '@/components/FeedbackButton';
 import { ToastHost } from '@/components/ToastHost';
-import { getSettings } from '@/db/repo';
+import { getSettings, runUpgrades } from '@/db/repo';
 import { invalidate, useQuery } from '@/db/store';
 import { installE2eHooks } from '@/services/e2eHooks';
 import { configureNotifications, rescheduleNotifications } from '@/services/notifications';
@@ -65,6 +65,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     installE2eHooks();
+    void runUpgrades();
     void rescheduleNotifications();
     // A new calendar day may have started while the app was in the background.
     const sub = AppState.addEventListener('change', (s) => {

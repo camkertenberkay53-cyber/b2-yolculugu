@@ -288,7 +288,7 @@ export default function Today() {
           <Row>
             <Icon name="lock-closed" color={c.primary} />
             <Text v="h3" style={{ flex: 1 }}>
-              {levelLock === 'B2' ? 'B2 deneme sınavını geçince program tamamlanacak' : `${levelLock} sınavını geçince yeni seviye açılacak`}
+              {levelLock === 'B2' ? 'B2 sınavını geçince program tamamlanacak' : `${levelLock} sınavını geçince yeni seviye açılacak`}
             </Text>
           </Row>
           <Text v="small" muted>

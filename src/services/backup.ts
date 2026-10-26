@@ -20,7 +20,7 @@ export async function buildBackup(): Promise<BackupFile> {
 /** Writes the backup to a file and opens the share sheet (Drive, Dosyalar, e-posta …). */
 export async function exportBackup(): Promise<void> {
   const data = await buildBackup();
-  const file = new File(Paths.cache, `b2-yolculugu-yedek-${today()}.json`);
+  const file = new File(Paths.cache, `ingilizce-a2-b2-yedek-${today()}.json`);
   if (file.exists) file.delete();
   file.create();
   file.write(JSON.stringify(data));

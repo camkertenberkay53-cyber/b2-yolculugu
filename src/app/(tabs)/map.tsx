@@ -122,7 +122,7 @@ export default function MapScreen() {
                   </View>
                 </View>
                 <Text v="caption" style={{ marginTop: 10 }} center>
-                  {band} {band === 'B2' ? 'deneme' : 'sınavı'}
+                  {band} sınavı
                   {st?.best ? ` · %${Math.round(st.best)}` : ''}
                 </Text>
               </Pressable>

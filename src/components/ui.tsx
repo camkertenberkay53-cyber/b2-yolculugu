@@ -20,6 +20,7 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { tapHaptic } from '@/services/haptics';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, type, type TypeVariant } from '@/theme/tokens';
 
@@ -115,9 +116,12 @@ export function Button({
   small,
   style,
   full = true,
+  haptic = true,
 }: {
   title: string;
   onPress?: () => void;
+  /** Light vibration on touch (default on). */
+  haptic?: boolean;
   kind?: ButtonKind;
   icon?: IconName;
   disabled?: boolean;
@@ -149,7 +153,10 @@ export function Button({
         accessibilityRole="button"
         disabled={disabled || loading}
         onPress={onPress}
-        onPressIn={() => (scale.value = withSpring(0.97, { damping: 20, stiffness: 400 }))}
+        onPressIn={() => {
+          scale.value = withSpring(0.97, { damping: 20, stiffness: 400 });
+          if (haptic) void tapHaptic();
+        }}
         onPressOut={() => (scale.value = withSpring(1, { damping: 20, stiffness: 400 }))}
         style={{
           backgroundColor: bg[kind],

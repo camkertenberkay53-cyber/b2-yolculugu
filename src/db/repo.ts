@@ -24,6 +24,7 @@ export async function getSettings(): Promise<Settings> {
 
 export function resetSettingsCache() {
   settingsCache = null;
+  positionCache = null;
 }
 
 export async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
@@ -45,6 +46,16 @@ export async function setKv(key: string, value: unknown) {
   const db = await getDb();
   await db.runAsync('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', key, JSON.stringify(value));
   invalidate();
+}
+
+/**
+ * One-time changes when updating from an earlier build (runs at start-up).
+ * v1.0: the feedback tab of the test builds starts off; it can be turned on in Ayarlar.
+ */
+export async function runUpgrades() {
+  if (await getKv('upgrade.v1', false)) return;
+  if ((await getSettings()).feedbackButton) await updateSettings({ feedbackButton: false });
+  await setKv('upgrade.v1', true);
 }
 
 // ---------- SRS ----------
@@ -569,23 +580,27 @@ export async function lastPosition(): Promise<BookPosition | null> {
   return getKv<BookPosition | null>('book.last', null);
 }
 
+let positionCache: { read: Record<string, number>; last: BookPosition | null } | null = null;
+
 /** Remembers where the learner is and how far each lesson has been read (section index). */
 export async function savePosition(lessonId: string, section: string, index: number) {
-  const read = await getKv<Record<string, number>>('book.read', {});
-  const prev = await lastPosition();
-  if (prev?.lessonId === lessonId && prev.section === section && (read[lessonId] ?? -1) >= index) return;
-  if ((read[lessonId] ?? -1) < index) {
+  positionCache ??= { read: await getKv<Record<string, number>>('book.read', {}), last: await lastPosition() };
+  const { read, last } = positionCache;
+  const further = (read[lessonId] ?? -1) < index;
+  if (!further && last?.lessonId === lessonId && last.section === section) return;
+  if (further) {
     read[lessonId] = index;
     await setKv('book.read', read);
   }
-  await setKv('book.last', { lessonId, section });
+  positionCache.last = { lessonId, section };
+  await setKv('book.last', positionCache.last);
 }
 
 export async function readProgress(): Promise<Record<string, number>> {
   return getKv<Record<string, number>>('book.read', {});
 }
 
-// ---------- Geri bildirim notları (deneme sürümü) ----------
+// ---------- Geri bildirim notları ----------
 
 export interface FeedbackNote {
   id: number;

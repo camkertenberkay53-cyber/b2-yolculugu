@@ -19,6 +19,7 @@ import {
   setKv,
   speakingCount,
 } from '@/db/repo';
+import { flushBackground } from '@/db/store';
 import { newlyEarned, type BadgeDef } from '@/lib/badges';
 import { today, type DateStr } from '@/lib/dates';
 import {
@@ -101,6 +102,7 @@ export async function loadTodayPlan(): Promise<TodayPlan> {
 
 /** Marks a core block done; when all four are done the program day is completed. */
 export async function finishBlock(ref: DayRef, block: CoreBlock | 'test'): Promise<{ dayCompleted: boolean; badges: BadgeDef[] }> {
+  await flushBackground();
   await completeBlock(ref.week, ref.day, block);
   const blocks = await getBlocks(ref.week, ref.day);
   let dayCompleted = false;

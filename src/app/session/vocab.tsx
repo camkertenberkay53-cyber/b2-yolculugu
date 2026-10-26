@@ -14,7 +14,7 @@ import { WordDetails } from '@/components/WordCard';
 import { Button, Field, Loading, ProgressBar, Row, Text } from '@/components/ui';
 import type { Word } from '@/content/types';
 import { allCards, getCards, logExtra, recordAttempt, reviewsDoneToday, saveCard } from '@/db/repo';
-import { invalidate } from '@/db/store';
+import { background, invalidate } from '@/db/store';
 import { today } from '@/lib/dates';
 import { type GradeResult } from '@/lib/grade';
 import { CORE_REVIEW_CAP, EXTRA_REVIEW_CAP, planReviews, weakestCards } from '@/lib/reviews';
@@ -191,7 +191,8 @@ function NewWords({ words, onFinish, onActivity }: { words: Word[]; onFinish: (m
         onDone={(ok) => {
           onActivity();
           if (ok !== null) {
-            void recordAttempt(`v${String(step.word.week).padStart(2, '0')}`, step.word.id, ok, 'core');
+            const { week: wk, id } = step.word;
+            background(() => recordAttempt(`v${String(wk).padStart(2, '0')}`, id, ok, 'core'));
             if (!ok) mistakes.current.set(step.word.id, (mistakes.current.get(step.word.id) ?? 0) + 1);
           }
           if (pos + 1 >= steps.length) onFinish(mistakes.current);

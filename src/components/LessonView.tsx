@@ -7,6 +7,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 
 import type { Exercise, Lesson, LessonSection } from '@/content/types';
 import { bookmarks, notesFor, saveNote, savePosition, toggleBookmark } from '@/db/repo';
+import { background } from '@/db/store';
 import { grade, type GradeResult } from '@/lib/grade';
 import { feedbackHaptic, tapHaptic } from '@/services/haptics';
 import { lessonText } from '@/services/content';
@@ -154,7 +155,7 @@ export function LessonView({
     void bookmarks().then((b) => setMarks(new Set(b.filter((x) => x.lessonId === lesson.id).map((x) => x.section))));
   }, [lesson.id]);
   useEffect(() => {
-    void savePosition(lesson.id, sec.id, i);
+    background(() => savePosition(lesson.id, sec.id, i));
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [lesson.id, sec.id, i]);
 
@@ -205,7 +206,7 @@ export function LessonView({
 
       <ScrollView ref={scroll} contentContainerStyle={{ padding: space.lg, paddingBottom: 120 }} onScrollBeginDrag={onActivity}>
         {i === 0 && topNote}
-        <Animated.View key={sec.id} entering={FadeIn.duration(180)}>
+        <Animated.View key={sec.id} entering={FadeIn.duration(120)}>
           <Text v="label" color={c.primary}>
             {i + 1}. ekran
           </Text>
