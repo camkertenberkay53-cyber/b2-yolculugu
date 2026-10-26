@@ -23,7 +23,7 @@ export default function FeedbackScreen() {
     <Screen>
       <Stack.Screen options={{ title: 'Geri bildirim notlarım' }} />
       <Text v="small" muted style={{ marginBottom: space.md }}>
-        Deneme sürümünde bir sorun görürsen ekranın sağındaki turuncu düğmeye dokun; not, hangi ekranda yazıldığıyla birlikte kaydedilir. Bitince notları dışa aktarıp gönderebilirsin.
+        Bir sorun ya da önerin varsa not al; not, hangi ekranda yazıldığıyla birlikte kaydedilir. Ekranın sağında not düğmesi istersen Ayarlar → Geri bildirim düğmesi’ni aç. Notlarını buradan paylaşabilir ya da dosya olarak dışa aktarabilirsin.
       </Text>
       {notes.length ? (
         <>
@@ -36,7 +36,7 @@ export default function FeedbackScreen() {
               small
               onPress={async () => {
                 try {
-                  const file = new File(Paths.cache, `b2-yolculugu-geri-bildirim-${today()}.txt`);
+                  const file = new File(Paths.cache, `ingilizce-a2-b2-geri-bildirim-${today()}.txt`);
                   if (file.exists) file.delete();
                   file.create();
                   file.write(report());

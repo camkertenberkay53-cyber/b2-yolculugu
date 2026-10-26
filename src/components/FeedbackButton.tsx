@@ -1,5 +1,5 @@
-// Test release helper: a small floating button on every screen. Tapping it opens a
-// note form that remembers which screen the note is about (route + params).
+// Optional floating "Geri bildirim" tab (Ayarlar → Geri bildirim düğmesi, off by default).
+// Tapping it opens a note form that remembers which screen the note is about.
 import Constants from 'expo-constants';
 import { router, useGlobalSearchParams, usePathname } from 'expo-router';
 import { useState } from 'react';
@@ -26,14 +26,19 @@ export function useCurrentRoute(): string {
 }
 
 export function FeedbackButton() {
+  const { data: settings } = useQuery(getSettings);
+  // The route hooks re-render on every navigation, so they only run while the tab is on.
+  return settings?.feedbackButton ? <FeedbackTab /> : null;
+}
+
+function FeedbackTab() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const route = useCurrentRoute();
-  const { data: settings } = useQuery(getSettings);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [screen, setScreen] = useState('');
-  if (!settings?.feedbackButton || route.startsWith('/feedback')) return null;
+  if (route.startsWith('/feedback')) return null;
 
   const save = async () => {
     await addFeedbackNote({ screen, text: text.trim(), version: Constants.expoConfig?.version ?? '?' });

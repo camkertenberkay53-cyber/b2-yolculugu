@@ -15,6 +15,7 @@ import { saveExam, saveSpeaking, saveWriting, setRemedialPlan, topicStats, updat
 import { recognitionAvailable, useRecognizer } from '@/hooks/useRecognizer';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { today } from '@/lib/dates';
+import { flushBackground } from '@/db/store';
 import { levelPass, parseAiScore, placementSummary, PRODUCTIVE_WEIGHT, scoreExam, SECTION_MIN, writingScore, type SectionResult } from '@/lib/examScore';
 import { LEVEL_EXAM_WEEK, PASS_MARK, type LevelBand } from '@/lib/program';
 import { similarity, wordCount } from '@/lib/text';
@@ -344,6 +345,7 @@ export default function ExamScreen() {
   const levelBand = exam.kind === 'level' ? (exam.id.replace('level-', '').toUpperCase() as LevelBand) : null;
 
   const finishExam = async () => {
+    await flushBackground();
     const sc = scoreExam(results.current, { equalSkills: exam.kind === 'level' });
     const passMark = exam.passMark || PASS_MARK;
     const rule = levelPass(sc.total, sc.skills, passMark);

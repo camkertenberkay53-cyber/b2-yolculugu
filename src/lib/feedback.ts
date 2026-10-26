@@ -1,4 +1,6 @@
-// Plain-text report of the tester's feedback notes (for sharing / export).
+// Plain-text report of the learner's feedback notes (for sharing / export).
+import { APP_NAME } from './brand';
+
 export interface FeedbackLike {
   id: number;
   at: string;
@@ -37,7 +39,7 @@ export function screenLabel(route: string): string {
 
 export function feedbackReport(notes: FeedbackLike[], device: { version: string; platform: string; os: string }): string {
   const lines = [
-    'B2 Yolculuğu — deneme sürümü geri bildirimleri',
+    `${APP_NAME} — geri bildirim notları`,
     `Uygulama: v${device.version} · ${device.platform} ${device.os}`,
     `Not sayısı: ${notes.length}`,
     '',

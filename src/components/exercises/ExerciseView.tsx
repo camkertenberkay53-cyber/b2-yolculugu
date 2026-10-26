@@ -89,7 +89,7 @@ export function FeedbackPanel({
   const title = result.verdict === 'almost' ? 'Neredeyse! Küçük bir yazım farkı var.' : ok ? 'Doğru! 🎉' : 'Yanlış';
   return (
     <Animated.View
-      entering={FadeInDown.duration(250)}
+      entering={FadeInDown.duration(150)}
       style={{ backgroundColor: ok ? c.successSoft : c.dangerSoft, borderRadius: radius.lg, padding: space.lg, gap: space.sm, marginTop: space.lg }}>
       <Row>
         <Icon name={ok ? 'checkmark-circle' : 'close-circle'} color={ok ? c.success : c.danger} size={26} />
@@ -179,7 +179,7 @@ export function ExerciseView({
   };
 
   return (
-    <Animated.View entering={FadeIn.duration(200)} style={{ gap: space.lg }}>
+    <Animated.View entering={FadeIn.duration(120)} style={{ gap: space.lg }}>
       <Text v="label" muted>
         {PROMPT[e.type]}
       </Text>

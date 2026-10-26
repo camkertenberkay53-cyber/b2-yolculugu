@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 
 import type { Word } from '@/content/types';
 import { recordAttempt, saveCard } from '@/db/repo';
+import { background } from '@/db/store';
 import { today } from '@/lib/dates';
 import { review, type Grade, type SrsCard } from '@/lib/sm2';
 import { feedbackHaptic } from '@/services/haptics';
@@ -43,7 +44,7 @@ export function ReviewDeck({
   }
   const cur = queue[pos];
 
-  const gradeIt = async (g: Grade) => {
+  const gradeIt = (g: Grade) => {
     onActivity?.();
     void feedbackHaptic(g !== 'again');
     const firstTime = !graded.current.has(cur.card.wordId);
@@ -51,11 +52,14 @@ export function ReviewDeck({
       graded.current.add(cur.card.wordId);
       stats.current.reviewed++;
       if (g === 'again') stats.current.again++;
-      if (!practice) {
-        const next = review(cur.card, g, today());
-        await saveCard(next, false);
-      }
-      await recordAttempt(`v${String(cur.word.week).padStart(2, '0')}`, cur.word.id, g !== 'again', practice ? 'practice' : 'review');
+      // Stored after the next card is on screen (see background()).
+      const next = practice ? null : review(cur.card, g, today());
+      const topic = `v${String(cur.word.week).padStart(2, '0')}`;
+      const wordId = cur.word.id;
+      background(async () => {
+        if (next) await saveCard(next, false);
+        await recordAttempt(topic, wordId, g !== 'again', practice ? 'practice' : 'review');
+      });
     }
     let q = queue;
     if (g === 'again' && cur.round < 2) {

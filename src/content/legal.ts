@@ -1,8 +1,10 @@
 // Texts shown in-app; the same privacy policy is published in docs/privacy-policy.md.
 
-export const PRIVACY_UPDATED = '21 Ekim 2026';
+import { APP_NAME } from '@/lib/brand';
 
-export const PRIVACY_TR = `B2 Yolculuğu, kişisel verilerinizi toplamaz, satmaz ya da paylaşmaz.
+export const PRIVACY_UPDATED = '26 Ekim 2026';
+
+export const PRIVACY_TR = `${APP_NAME}, kişisel verilerinizi toplamaz, satmaz ya da paylaşmaz.
 
 ## Cihazda saklanan veriler
 Öğrenme ilerlemeniz (tamamlanan günler, kelime tekrar programı, çalışma süreleri, yazılarınız, notlarınız, sınav sonuçlarınız ve ayarlarınız) yalnızca telefonunuzdaki uygulama veritabanında saklanır. Uygulama çalışmak için internete ihtiyaç duymaz; herhangi bir sunucuya, analitik ya da reklam hizmetine veri göndermez. Hesap oluşturma yoktur.
@@ -28,7 +30,7 @@ Ayarlar > "Tüm ilerlemeyi sıfırla" ile ya da uygulamayı silerek cihazdaki t�
 ## İletişim
 Sorularınız için uygulamanın mağaza sayfasındaki geliştirici iletişim adresini kullanabilirsiniz.`;
 
-export const ABOUT_TR = `B2 Yolculuğu, İngilizceyi A2 seviyesinden B2 seviyesine taşımak için hazırlanmış 26 haftalık bir programdır.
+export const ABOUT_TR = `${APP_NAME}, İngilizceyi A2 seviyesinden B2 seviyesine taşımak için hazırlanmış 26 haftalık bir programdır.
 
 ## Müfredatın dayanakları
 - CEFR (Ortak Avrupa Dil Çerçevesi) seviye tanımları

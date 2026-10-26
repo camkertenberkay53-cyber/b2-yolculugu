@@ -11,10 +11,11 @@ export async function feedbackHaptic(ok: boolean) {
   }
 }
 
+/** Light tick when a button is touched (respects Ayarlar → Titreşim). */
 export async function tapHaptic() {
   try {
     if (!(await getSettings()).haptics) return;
-    await Haptics.selectionAsync();
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   } catch {
     // ignore
   }

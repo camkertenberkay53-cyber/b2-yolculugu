@@ -1,5 +1,8 @@
 // Backup file format and validation (pure, unit-tested).
 
+import { APP_NAME } from './brand';
+
+/** Technical tag inside backup files; unchanged so backups from earlier versions still restore. */
 export const BACKUP_APP = 'b2-yolculugu';
 export const BACKUP_FORMAT = 1;
 
@@ -31,7 +34,7 @@ export interface BackupSummary {
 export function validateBackup(raw: unknown, knownTables: readonly string[], schema: number): ValidateResult {
   if (!raw || typeof raw !== 'object') return { ok: false, error: 'Dosya okunamadı (JSON değil).' };
   const b = raw as Partial<BackupFile>;
-  if (b.app !== BACKUP_APP) return { ok: false, error: 'Bu dosya bir B2 Yolculuğu yedeği değil.' };
+  if (b.app !== BACKUP_APP) return { ok: false, error: `Bu dosya bir ${APP_NAME} yedeği değil.` };
   if (b.format !== BACKUP_FORMAT) return { ok: false, error: 'Yedek biçimi desteklenmiyor.' };
   if (typeof b.schema !== 'number' || b.schema > schema) return { ok: false, error: 'Yedek, uygulamanın daha yeni bir sürümünden. Önce uygulamayı güncelleyin.' };
   if (!b.tables || typeof b.tables !== 'object') return { ok: false, error: 'Yedekte veri yok.' };

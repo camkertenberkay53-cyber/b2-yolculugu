@@ -1,13 +1,13 @@
 {
   "expo": {
-    "name": "B2 Yolculuğu",
+    "name": "İngilizce A2-B2",
     "slug": "b2-yolculugu",
-    "version": "0.9.1",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "b2yolculugu",
     "userInterfaceStyle": "automatic",
-    "description": "İngilizce A2'den B2'ye 26 haftalık, tamamen çevrimdışı çalışan öğrenme programı.",
+    "description": "A2'den B2'ye 26 haftalık İngilizce programı: konu anlatımlı gramer, kelime, okuma, dinleme, yazma, konuşma pratiği ve seviye sınavları. İnternetsiz çalışır.",
     "primaryColor": "#4F46E5",
     "ios": {
       "bundleIdentifier": "com.b2yolculugu.app",
@@ -21,15 +21,22 @@
     },
     "android": {
       "package": "com.b2yolculugu.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#4F46E5",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "permissions": ["android.permission.RECORD_AUDIO", "android.permission.POST_NOTIFICATIONS"],
-      "blockedPermissions": ["android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.SYSTEM_ALERT_WINDOW"],
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -41,10 +48,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#4F46E5",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 120,
-          "dark": { "backgroundColor": "#141414", "image": "./assets/images/splash-icon.png" }
+          "imageWidth": 200,
+          "dark": {
+            "backgroundColor": "#1E1B4B",
+            "image": "./assets/images/splash-icon.png"
+          }
         }
       ],
       "expo-sqlite",
@@ -62,7 +72,10 @@
         {
           "microphonePermission": "Konuşma pratiğinde söylediklerinizi değerlendirmek için mikrofon kullanılır.",
           "speechRecognitionPermission": "Telaffuzunuzu kontrol etmek için konuşma tanıma kullanılır.",
-          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox", "com.google.android.tts"]
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.tts"
+          ]
         }
       ]
     ],

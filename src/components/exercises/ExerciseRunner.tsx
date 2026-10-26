@@ -6,6 +6,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import type { Exercise } from '@/content/types';
 import { recordAttempt, type AttemptSource } from '@/db/repo';
+import { background } from '@/db/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 
@@ -98,7 +99,8 @@ export function ExerciseRunner({
       const t = (s.byTopic[cur.e.topic] = s.byTopic[cur.e.topic] ?? [0, 0]);
       t[1]++;
       if (correct) t[0]++;
-      void recordAttempt(cur.e.topic, cur.e.id, correct, source);
+      const { topic, id } = cur.e;
+      background(() => recordAttempt(topic, id, correct, source));
     }
     let q = queue;
     if (!correct && !cur.retry && retryWrong) {

@@ -16,6 +16,7 @@ import { notificationPermission, requestNotificationPermission, rescheduleNotifi
 import { englishVoices, speak } from '@/services/speech';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
+import { APP_NAME } from '@/lib/brand';
 
 export default function SettingsScreen() {
   const { c } = useTheme();
@@ -201,15 +202,15 @@ export default function SettingsScreen() {
         ) : null}
       </Card>
 
-      <SectionTitle title="Deneme sürümü" />
+      <SectionTitle title="Geri bildirim" />
       <Card style={{ gap: space.sm }}>
         <ToggleRow
           title="Geri bildirim düğmesi"
-          subtitle="Her ekranın sağında turuncu not düğmesi"
+          subtitle="Her ekranın sağında not alma düğmesi"
           value={s.feedbackButton}
           onChange={(v) => void set({ feedbackButton: v })}
         />
-        <ListItem icon="chatbubble-ellipses-outline" title="Geri bildirim notlarım" subtitle="Notları gör, sil ve dışa aktar" onPress={() => router.push('/feedback')} />
+        <ListItem icon="chatbubble-ellipses-outline" title="Geri bildirim gönder" subtitle="Notlarını gör, paylaş ya da dışa aktar" onPress={() => router.push('/feedback')} />
       </Card>
 
       <SectionTitle title="Yedekleme" />
@@ -281,7 +282,7 @@ export default function SettingsScreen() {
         <ListItem title="Seviye tespit sınavını tekrar çöz" icon="speedometer-outline" onPress={() => router.push({ pathname: '/exam/[id]', params: { id: 'placement' } })} />
       </Card>
       <Text v="caption" muted center style={{ marginTop: space.lg }}>
-        B2 Yolculuğu v{Constants.expoConfig?.version ?? '1.0.0'}
+        {APP_NAME} v{Constants.expoConfig?.version ?? '1.0.0'}
       </Text>
       <View style={{ marginTop: space.xl }}>
         <Button

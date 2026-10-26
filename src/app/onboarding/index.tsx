@@ -1,7 +1,7 @@
 // First launch: welcome → how it works → placement test → goal & reminder time → notifications.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -84,12 +84,8 @@ export default function Onboarding() {
       {step === 'welcome' && (
         <Animated.View entering={FadeIn.duration(500)} style={{ flex: 1, justifyContent: 'space-between', gap: space.xl }}>
           <View style={{ gap: space.lg, marginTop: space.xxl }}>
-            <View style={{ width: 88, height: 88, borderRadius: 24, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' }}>
-              <Text v="display" color={c.onPrimary}>
-                B2
-              </Text>
-            </View>
-            <Text v="display">B2 Yolculuğu’na hoş geldin</Text>
+            <Image source={require('../../../assets/images/icon.png')} style={{ width: 88, height: 88, borderRadius: 22 }} accessibilityIgnoresInvertColors />
+            <Text v="display">Hoş geldin!</Text>
             <Text v="body" muted>
               26 haftada A2’den B2’ye. Her gün 60 dakikalık bir çekirdek ders, istediğin kadar ek pratik ve tamamen çevrimdışı.
             </Text>

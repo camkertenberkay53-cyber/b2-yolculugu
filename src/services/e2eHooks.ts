@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 
 import { BACKUP_TABLES, SCHEMA_VERSION } from '@/db/db';
 import { badges, examResults, getHistory } from '@/db/repo';
+import { storeStats } from '@/db/store';
 import { validateBackup } from '@/lib/backup';
 
 import { buildBackup, restoreBackup } from './backup';
@@ -23,5 +24,11 @@ export function installE2eHooks() {
     history: getHistory,
     badges: async () => Object.fromEntries(await badges()),
     exams: examResults,
+    /** Invalidations / query runs since the last call (resets the counters). */
+    stats: () => {
+      const s = { ...storeStats };
+      storeStats.invalidations = storeStats.queryRuns = storeStats.queryMs = 0;
+      return s;
+    },
   };
 }
