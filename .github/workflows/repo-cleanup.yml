@@ -1,0 +1,83 @@
+name: Repo temizliği
+
+# Tek seferlik, elle çalıştırılan temizlik. Varsayılan olarak yalnızca LİSTELER (hiçbir şey
+# silmez); "onay" alanına SIL yazılırsa siler:
+#   - tüm Actions artifact'ları ve cache'leri
+#   - bu çalışmanın kendisi dışındaki tüm workflow run kayıtları
+#   - en son release dışındaki tüm release'ler (etiketleri SİLİNMEZ)
+#   - varsayılan dala (main) tamamen birleştirilmiş, korumasız yan dallar
+# Dokunmaz: main ve git geçmişi, en son release ve APK'sı, etiketler, Secrets, başka repolar.
+on:
+  workflow_dispatch:
+    inputs:
+      onay:
+        description: 'Silmek için SIL yaz (boş bırakırsan yalnızca listeler)'
+        required: false
+        default: ''
+
+permissions:
+  actions: write
+  contents: write
+
+jobs:
+  cleanup:
+    name: Temizlik (${{ inputs.onay == 'SIL' && 'SİL' || 'yalnızca liste' }})
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SELF: ${{ github.run_id }}
+      DO: ${{ inputs.onay == 'SIL' && '1' || '0' }}
+    steps:
+      - name: Silinecekleri listele ve (onaylıysa) sil
+        run: |
+          set -euo pipefail
+          S="$GITHUB_STEP_SUMMARY"
+          act() { if [ "$DO" = 1 ]; then gh api -X DELETE "$1" >/dev/null && echo "  silindi: $2"; else echo "  silinecek: $2"; fi; }
+          [ "$DO" = 1 ] && echo "## Repo temizliği — SİLİNDİ" >> "$S" || echo "## Repo temizliği — yalnızca liste (hiçbir şey silinmedi)" >> "$S"
+
+          echo "### Artifact'lar"
+          gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" --jq '.artifacts[] | [.id, .name, .size_in_bytes] | @tsv' > artifacts.tsv
+          while IFS=$'\t' read -r id name size; do act "repos/$REPO/actions/artifacts/$id" "$name ($((size/1048576)) MB)"; done < artifacts.tsv
+          echo "- Artifact: $(wc -l < artifacts.tsv)" >> "$S"
+
+          echo "### Cache'ler"
+          gh api --paginate "repos/$REPO/actions/caches?per_page=100" --jq '.actions_caches[] | [.id, .key, .size_in_bytes] | @tsv' > caches.tsv
+          while IFS=$'\t' read -r id key size; do act "repos/$REPO/actions/caches/$id" "$key ($((size/1048576)) MB)"; done < caches.tsv
+          echo "- Cache: $(wc -l < caches.tsv), toplam $(awk -F'\t' '{s+=$3} END {printf "%d", s/1048576}' caches.tsv) MB" >> "$S"
+
+          echo "### Release'ler (etiketler korunur)"
+          LATEST=$(gh api "repos/$REPO/releases/latest" --jq '.id')
+          echo "  korunan (en son): $(gh api "repos/$REPO/releases/latest" --jq '"\(.tag_name) — \(.name)"')"
+          gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | [.id, .tag_name, .name] | @tsv' > releases.tsv
+          n=0
+          while IFS=$'\t' read -r id tag name; do
+            [ "$id" = "$LATEST" ] && continue
+            act "repos/$REPO/releases/$id" "$tag — $name"; n=$((n+1))
+          done < releases.tsv
+          echo "- Release: $n (korunan: $(gh api "repos/$REPO/releases/latest" --jq .tag_name))" >> "$S"
+
+          echo "### main'e birleştirilmiş dallar"
+          MAIN=$(gh api "repos/$REPO" --jq .default_branch)
+          gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[] | [.name, .protected] | @tsv' > branches.tsv
+          n=0
+          while IFS=$'\t' read -r b prot; do
+            [ "$b" = "$MAIN" ] && continue
+            [ "$prot" = "true" ] && { echo "  atlandı (korumalı): $b"; continue; }
+            ahead=$(gh api "repos/$REPO/compare/$MAIN...$b" --jq .ahead_by)
+            if [ "$ahead" = "0" ]; then act "repos/$REPO/git/refs/heads/$b" "dal $b"; n=$((n+1)); else echo "  atlandı ($ahead commit main'de yok): $b"; fi
+          done < branches.tsv
+          echo "- Dal: $n" >> "$S"
+
+          echo "### Workflow run kayıtları (bu çalışma hariç)"
+          gh api --paginate "repos/$REPO/actions/runs?per_page=100" --jq '.workflow_runs[] | [.id, .status, .name, .run_number, .head_branch] | @tsv' > runs.tsv
+          n=0
+          while IFS=$'\t' read -r id status name num branch; do
+            [ "$id" = "$SELF" ] && continue
+            [ "$status" != "completed" ] && { echo "  atlandı (çalışıyor): $name #$num"; continue; }
+            if [ "$DO" = 1 ]; then gh api -X DELETE "repos/$REPO/actions/runs/$id" >/dev/null; fi
+            n=$((n+1))
+          done < runs.tsv
+          cut -f3 runs.tsv | sort | uniq -c | sed 's/^/  /'
+          echo "  toplam: $n run $([ "$DO" = 1 ] && echo silindi || echo silinecek)"
+          echo "- Workflow run: $n" >> "$S"

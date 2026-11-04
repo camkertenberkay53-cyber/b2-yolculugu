@@ -1,0 +1,33 @@
+name: Kontroller
+
+# Her push'ta hızlı kontroller (APK derlemez, artifact yüklemez).
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, testler, içerik kalite kontrolü
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: TypeScript
+        run: npm run typecheck
+      - name: Birim testleri
+        run: npm test -- --ci
+      - name: İçerik derlemesi güncel mi?
+        run: |
+          npm run content:build
+          git diff --exit-code -- src/content/generated || (echo "::error::src/content/generated güncel değil. 'npm run content:build' çalıştırın." && exit 1)
+      - name: İçerik kalite kontrolü
+        run: npm run qc

@@ -1,60 +1,58 @@
 name: Android APK
 
+# APK yalnızca bir GitHub Release yayınlandığında derlenir ve o Release'e asset olarak
+# eklenir (Actions artifact'ı yüklenmez; release asset'leri artifact kotasına sayılmaz).
+# Release etiketi app.json'daki sürümle aynı olmalı: version 1.0.1 → etiket v1.0.1.
+# Var olan bir Release'e APK'yı yeniden eklemek için: Actions → Android APK → Run workflow.
 on:
-  # Her push'ta (tüm dallar) derlenir. PR için ayrıca çalışmaz: aynı commit iki kez
-  # derlenip artifact kotasını iki kat doldurmasın.
-  push:
-    branches: ['**']
-    # Sürüm etiketleri (v0.9.1, v1.0.0…): APK o etiketin Release sayfasına eklenir.
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'APK eklenecek Release etiketi (ör. v1.0.1)'
+        required: true
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.event.release.tag_name || inputs.tag }}
   cancel-in-progress: true
 
-jobs:
-  check:
-    name: Typecheck, testler, içerik kalite kontrolü
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: TypeScript
-        run: npm run typecheck
-      - name: Birim testleri
-        run: npm test -- --ci
-      - name: İçerik derlemesi güncel mi?
-        run: |
-          npm run content:build
-          git diff --exit-code -- src/content/generated || (echo "::error::src/content/generated güncel değil. 'npm run content:build' çalıştırın." && exit 1)
-      - name: İçerik kalite kontrolü
-        run: npm run qc
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
+jobs:
   apk:
-    name: APK derle
-    needs: check
+    name: APK derle ve Release'e ekle
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: write
-      actions: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - name: Etiket app.json sürümüyle uyumlu mu?
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          [ "$TAG" = "v$VERSION" ] || { echo "::error::Release etiketi $TAG, app.json sürümü v$VERSION ile uyuşmuyor."; exit 1; }
+      - run: npm ci
+      - name: TypeScript, testler, içerik kalite kontrolü
+        run: |
+          npm run typecheck
+          npm test -- --ci
+          npm run qc
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - run: npm ci
+        with:
+          # Gradle cache'i yazılmaz: Actions cache alanı dolmasın.
+          cache-read-only: true
       - name: Native Android projesini oluştur (expo prebuild)
         run: npx expo prebuild --platform android --no-install
       - name: Release APK (runner'ın Android SDK'sı ile)
@@ -62,73 +60,21 @@ jobs:
         env:
           GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g"
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
-      - name: APK adını belirle
-        id: name
-        run: |
-          VERSION=$(node -p "require('./app.json').expo.version")
-          echo "file=ingilizce-a2-b2-v${VERSION}-${GITHUB_SHA::7}.apk" >> "$GITHUB_OUTPUT"
-          cp android/app/build/outputs/apk/release/app-release.apk "ingilizce-a2-b2-v${VERSION}-${GITHUB_SHA::7}.apk"
-      # APK'nın kalıcı ve kurulum için kullanılan kopyası Releases'tadır (apk-son ve vX.Y.Z);
-      # release asset'leri Actions depolama kotasına sayılmaz. Actions artifact'ı hesap
-      # düzeyindeki aylık depolama kotasını tükettiği için varsayılan olarak KAPALI.
-      # Açmak için: Settings → Secrets and variables → Actions → Variables → APK_ARTIFACT = true
-      # (açıkken yalnızca main ve sürüm etiketlerinde yüklenir, 3 gün saklanır).
-      - name: Eski APK artifact'larını temizle
-        if: vars.APK_ARTIFACT == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+      - name: APK'yı Release'e ekle
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api --paginate "repos/${{ github.repository }}/actions/artifacts?per_page=100" --jq '.artifacts[].id' |
-          while read -r id; do
-            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" && echo "silindi: $id"
+          FILE="ingilizce-a2-b2-${TAG}-${GITHUB_SHA::7}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$FILE"
+          # Aynı Release'e yeniden derlemede eski APK'lar kaldırılır, tek APK kalır.
+          gh release view "$TAG" --json assets --jq '.assets[].name | select(endswith(".apk"))' | while read -r a; do
+            gh release delete-asset "$TAG" "$a" -y
           done
-      - uses: actions/upload-artifact@v4
-        if: vars.APK_ARTIFACT == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
-        continue-on-error: true
-        with:
-          name: ${{ steps.name.outputs.file }}
-          path: ${{ steps.name.outputs.file }}
-          compression-level: 0
-          retention-days: 3
-      # main'deki son APK, artifact kotasına sayılmayan "apk-son" Release'inde her zaman indirilebilir.
-      - name: main APK'sını apk-son sürümüne yükle
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          FILE="${{ steps.name.outputs.file }}"
-          if ! gh release view apk-son >/dev/null 2>&1; then
-            gh release create apk-son --prerelease --target "$GITHUB_SHA" --title "En son APK (main)" --notes "main dalının en son başarılı derlemesi; her main push'unda güncellenir."
-          fi
-          gh release view apk-son --json assets --jq '.assets[].name' | while read -r a; do gh release delete-asset apk-son "$a" -y; done
-          gh release upload apk-son "$FILE" --clobber
-          echo "APK: https://github.com/${{ github.repository }}/releases/tag/apk-son"
-      # Her sürüm numarası (app.json → version) için kalıcı bir Release: v0.9.0, v1.0.0…
-      # APK asset olarak eklenir (release asset'leri artifact kotasına sayılmaz). Release
-      # varsa ama APK'sı yoksa (ör. yükleme yarıda kaldıysa) APK sonradan eklenir.
-      - name: Sürüm Release'i (vX.Y.Z) ve APK asset'i
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          FILE="${{ steps.name.outputs.file }}"
-          VERSION=$(node -p "require('./app.json').expo.version")
-          TAG="v$VERSION"
-          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "$TAG" ]; then
-            echo "::error::Etiket ${GITHUB_REF_NAME}, app.json sürümü $TAG ile uyuşmuyor." && exit 1
-          fi
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            # 0.x = deneme sürümü (Pre-release); 1.0 ve sonrası normal sürüm, başlıkta "v1.0" gibi kısa numara.
-            PRE=""
-            case "$VERSION" in 0.*) PRE="--prerelease" ;; esac
-            SHORT="${VERSION%.0}"
-            NOTES="docs/release-notes/$TAG.md"
-            [ -f "$NOTES" ] || { echo "İngilizce Öğren A2 - B2 $TAG" > /tmp/notes.md; NOTES=/tmp/notes.md; }
-            gh release create "$TAG" "$FILE" $PRE --target "$GITHUB_SHA" --title "İngilizce Öğren A2 - B2 v$SHORT" --notes-file "$NOTES"
-          elif ! gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q '\.apk$'; then
-            gh release upload "$TAG" "$FILE"
-          else
-            echo "$TAG Release'inde APK zaten var; dokunulmadı."
+          gh release upload "$TAG" "$FILE"
+          # Release açıklaması boşsa docs/release-notes/<etiket>.md kullanılır.
+          NOTES="docs/release-notes/$TAG.md"
+          if [ -f "$NOTES" ] && [ -z "$(gh release view "$TAG" --json body --jq .body)" ]; then
+            gh release edit "$TAG" --notes-file "$NOTES"
           fi
           gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size) bayt"'
-          echo "Sürüm: https://github.com/${{ github.repository }}/releases/tag/$TAG"
+          echo "Release: https://github.com/${{ github.repository }}/releases/tag/$TAG"
