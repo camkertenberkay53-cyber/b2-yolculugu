@@ -11,19 +11,18 @@ Android ve iOS. Paket adı / bundle id: `com.b2yolculugu.app`.
 
 ## Kurulum (Android)
 
-1. Telefonda [en son sürümün sayfasını](../../releases/latest) aç (repo gizli olduğu için
-   önce tarayıcıda GitHub hesabına giriş yap).
-2. **Assets** bölümünden `ingilizce-a2-b2-vX.Y.Z-….apk` dosyasını indir; tarayıcı uyarırsa
-   **Yine de indir**.
-3. İndirilen dosyaya dokun. "Bilinmeyen uygulamalar" uyarısında tarayıcın için
-   **Bu kaynaktan izin ver**'i aç.
-4. **Yükle / Güncelle**'ye dokun; Play Protect uyarısında **Yine de yükle**.
-5. **Aç**; bildirim ve mikrofon izinlerini ver (konuşma alıştırmaları için).
+1. Telefonda [en son sürümün sayfasını](../../releases/latest) aç.
+2. **Assets** bölümünden `ingilizce-a2-b2-vX.Y.Z-….apk` dosyasını indir.
+3. İndirilen APK'yı aç. Android, bilinmeyen kaynaklardan yükleme izni isterse yalnızca
+   kullandığın tarayıcı için bu izni etkinleştir.
+4. **Yükle / Güncelle**'ye dokun. Güncellemeden önce **Ayarlar → Yedekle** ile ilerlemeni
+   yedeklemen önerilir.
 
-Yeni sürümler aynı paket adıyla eskisinin üzerine kurulur; ilerleme korunur. Önemli bir
-güncellemeden önce **Ayarlar → Yedekle** ile yedek almak iyi olur.
+Yeni sürümler aynı paket adıyla eskisinin üzerine kurulur; ilerleme korunur.
 
 ## Geliştirme
+
+Gereksinimler: Node.js 22 ve npm.
 
 ```bash
 npm ci
@@ -39,15 +38,20 @@ npx expo run:android   # cihazda/emülatörde geliştirme derlemesi
 - **Kontroller:** her push'ta `.github/workflows/checks.yml` typecheck, test ve içerik
   kalite kontrolünü çalıştırır (APK derlemez).
 - **Android APK:** yalnızca bir GitHub Release **yayınlandığında**
-  `.github/workflows/android.yml` release APK'yı derler ve o Release'e ekler; Actions
-  artifact'ı yüklenmez. Yeni sürüm için:
-  1. `app.json` → `expo.version` ve `android.versionCode`'u artır, main'e al.
-  2. İstersen `docs/release-notes/vX.Y.Z.md` yaz (Release açıklaması boşsa kullanılır).
-  3. GitHub → Releases → *Draft a new release* → etiket `vX.Y.Z` (app.json sürümüyle aynı),
-     başlık ve açıklama → *Publish release*. APK ≈25 dakika sonra Release'e eklenir.
+  `.github/workflows/android.yml` release APK'yı derler ve o Release'e ekler. Yeni sürüm için:
+  1. `app.json` → `expo.version` ve `android.versionCode` değerlerini artır.
+  2. İstersen `docs/release-notes/vX.Y.Z.md` yaz.
+  3. GitHub → Releases → *Draft a new release* → `vX.Y.Z` etiketini oluştur ve yayımla.
 - **iOS:** EAS Build (`eas.json`); henüz bir EAS projesine bağlı değil.
-- **Repo temizliği:** `.github/workflows/repo-cleanup.yml` (elle; önce yalnızca listeler,
-  `SIL` yazılırsa siler).
+- **Repo temizliği:** `.github/workflows/repo-cleanup.yml` elle çalışır; varsayılan olarak
+  yalnızca listeler, `SIL` onayı verilirse silme işlemi yapar.
+
+## Lisans ve üçüncü taraf içerikler
+
+Bu depodaki özgün proje kodu ve tarafımdan oluşturulan özgün materyaller MIT Lisansı
+altındadır. Üçüncü taraf veri kümeleri ve bileşenler kendi lisanslarına ve atıf
+koşullarına tabidir; bunlar proje lisansıyla yeniden lisanslanmaz. Ayrıntılar için
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) dosyasına bakın.
 
 ## Kaynak atıfları
 
